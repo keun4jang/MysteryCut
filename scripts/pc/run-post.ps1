@@ -1,0 +1,90 @@
+﻿# 이 PC에서 쇼츠·롱폼을 만들고 게시한다(GitHub Actions 의 post-reel.yml / post-longform.yml 과 같은 일).
+# 작업 스케줄러가 부른다. 손으로 시험할 때:
+#   powershell -ExecutionPolicy Bypass -File scripts\pc\run-post.ps1 -Kind reel -DryRun -NoWait
+#
+# 비밀 키는 저장소 폴더의 .env 에서 dotenv 가 읽는다(이 스크립트는 값을 출력하지 않는다).
+# 클로드 토큰은 쓰지 않는다(대본은 Gemini 무료).
+param(
+  [Parameter(Mandatory = $true)][ValidateSet('reel', 'longform')][string]$Kind,
+  [switch]$DryRun,   # 게시 없이 영상만 만든다
+  [switch]$NoWait    # 무작위 게시 시각을 기다리지 않고 바로 실행
+)
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$OutputEncoding = [Text.Encoding]::UTF8
+$env:PYTHONIOENCODING = 'utf-8'
+
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$logDir = Join-Path (Split-Path $repo -Parent) 'logs'
+New-Item -ItemType Directory -Force $logDir | Out-Null
+$kst = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+$tag = if ($DryRun) { "$Kind-dryrun" } else { $Kind }
+$log = Join-Path $logDir ("{0}-{1}.log" -f $kst.ToString('yyyyMMdd-HHmm'), $tag)
+$status = Join-Path $logDir 'last-status.txt'
+function Say([string]$m) {
+  $line = "[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m
+  Write-Output $line
+  Add-Content -Path $log -Value $line -Encoding UTF8
+}
+function Finish([string]$result, [int]$code) {
+  Say "결과: $result"
+  Add-Content -Path $status -Encoding UTF8 -Value ("{0} {1} {2} ({3})" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $tag, $result, (Split-Path $log -Leaf))
+  exit $code
+}
+
+Set-Location $repo
+Say "시작: $tag (저장소 $repo)"
+if (-not (Test-Path (Join-Path $repo '.env'))) { Finish '실패 - .env 파일(비밀 키)이 없음' 2 }
+
+# ── 게시 시각 맞추기: 17:00~23:00 KST 사이 매번 다른 시각 ──────────────────────
+# 쇼츠 17:00~22:45 시작(토요일은 롱폼과 겹치지 않게 ~18:30), 롱폼 17:00~21:20(토요일 19:00~).
+if (-not $NoWait -and -not $DryRun) {
+  $sat = $kst.DayOfWeek -eq 'Saturday'
+  if ($Kind -eq 'reel') { $lo = 17 * 60; $hi = if ($sat) { 18 * 60 + 30 } else { 22 * 60 + 45 } }
+  else { $lo = if ($sat) { 19 * 60 } else { 17 * 60 }; $hi = 21 * 60 + 20 }
+  $nowMin = $kst.Hour * 60 + $kst.Minute
+  if ($nowMin -gt 22 * 60 + 30) { Finish '건너뜀 - 22:30 KST 가 지나 오늘은 게시하지 않음(17~23시 규칙)' 0 }
+  $from = [Math]::Max($lo, $nowMin)
+  $target = if ($from -ge $hi) { $nowMin } else { Get-Random -Minimum $from -Maximum ($hi + 1) }
+  $wait = ($target - $nowMin) * 60
+  if ($wait -gt 0) {
+    Say ("목표 시작 {0:00}:{1:00} KST - {2}분 대기" -f [Math]::Floor($target / 60), ($target % 60), [Math]::Floor($wait / 60))
+    Start-Sleep -Seconds $wait
+  }
+}
+
+# ── 쇼츠·롱폼이 동시에 돌지 않게 한 줄로 세운다(중복 게시·이력 충돌 방지) ──────────
+$mutex = New-Object System.Threading.Mutex($false, 'Global\MysteryCutPublish')
+if (-not $mutex.WaitOne([TimeSpan]::FromHours(5))) { Finish '실패 - 다른 게시 작업이 5시간 넘게 끝나지 않음' 3 }
+try {
+  # GitHub 의 코드·게시 이력을 먼저 받는다(이력은 GitHub 가 기준)
+  git fetch -q origin 2>&1 | Out-Null
+  if (-not (git status --porcelain)) { git pull -q --ff-only 2>&1 | Out-Null } else { Say '주의: 저장하지 않은 변경이 있어 pull 을 건너뜀' }
+  if (-not (Test-Path (Join-Path $repo 'node_modules'))) { Say 'npm ci...'; npm ci 2>&1 | Out-Null }
+
+  # 워크플로가 주던 값들(비밀 아님)
+  $env:GITHUB_REPOSITORY = 'keun4jang/MysteryCut'
+  $env:GITHUB_TOKEN = (gh auth token 2>$null)   # 인스타 업로드용 임시 공개 호스팅(GitHub 릴리스)
+  if (-not $env:YT_PRIVACY) { $env:YT_PRIVACY = 'public' }
+  if ($Kind -eq 'reel') { $env:ANIMAL_ART = '1' }   # 11/13~12/4 시험: 정기 게시는 동물 그림 켬
+
+  $extra = @()
+  if ($DryRun) { $extra += '--no-publish' }
+  if ($Kind -eq 'reel') {
+    Say 'npm run pipeline 시작'
+    cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | Tee-Object -FilePath $log -Append
+  } else {
+    Say 'npm run longform 시작'
+    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=auto --seed-video-id= 2>&1" | Tee-Object -FilePath $log -Append
+  }
+  $code = $LASTEXITCODE
+
+  if (-not $DryRun) {
+    # 게시 이력·썸네일을 GitHub 에 저장(실패해도 게시는 이미 끝난 뒤일 수 있으므로 항상 시도)
+    $branch = (git branch --show-current)
+    $msg = if ($Kind -eq 'reel') { 'chore: 게시 이력·썸네일·API 버전 정보 업데이트 [skip ci]' } else { 'chore: 롱폼 게시 이력 업데이트 [skip ci]' }
+    npx tsx scripts/commitPostHistory.mts $branch $msg 2>&1 | Tee-Object -FilePath $log -Append
+  }
+  if ($code -eq 0) { Finish '성공' 0 } else { Finish "실패 - 종료 코드 $code (로그 확인)" $code }
+}
+finally { $mutex.ReleaseMutex() }
