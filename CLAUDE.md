@@ -40,6 +40,6 @@ npx tsx scripts/testSafetyGates.mts
 - `MysteryCut 정기 점검` 월·수·금 09:41 → `run-maint.ps1`(유튜브 로그인 점검, 월요일엔 인스타 토큰 갱신 + 주간 리포트)
 - `MysteryCut 주간 점검 요약(Sonnet)` 월 10:15 → `run-weekly-check.ps1`(읽기만, 결과 `../logs/weekly-check.md`)
 - 결과 한 줄 기록: `../logs/last-status.txt`, 실행별 로그: `../logs/*.log`
-- 시험 제작(게시 안 함): `powershell -ExecutionPolicy Bypass -File scripts\pcun-post.ps1 -Kind reel -DryRun -NoWait`
+- 시험 제작(게시 안 함): `powershell -ExecutionPolicy Bypass -File scripts/pc/run-post.ps1 -Kind reel -DryRun -NoWait`
 - GitHub 로 되돌리려면: 작업 스케줄러 3개를 '사용 안 함'으로 바꾸고 `gh workflow enable post-reel.yml post-longform.yml ypp-report.yml check-youtube-auth.yml refresh-token.yml health-check.yml`. **둘 다 켜 두면 같은 날 두 번 게시된다.**
 - 수동 워크플로(set-title, set-thumbnail, stats-report 등)와 `dry_run` 은 GitHub Actions 에서 그대로 쓸 수 있다.
