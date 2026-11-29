@@ -16,7 +16,7 @@ $status = Join-Path $logDir 'last-status.txt'
 $fails = @()
 function Step([string]$name, [string]$cmd) {
   Add-Content -Path $log -Encoding UTF8 -Value "== $name"
-  cmd /c "$cmd 2>&1" | Tee-Object -FilePath $log -Append
+  cmd /c "$cmd 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   if ($LASTEXITCODE -ne 0) { $script:fails += $name }
 }
 

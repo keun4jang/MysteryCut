@@ -31,7 +31,7 @@ description: 사장님이 "미스터리컷 시작"(또는 "미스터리 컷 시�
 ## 3. 최근 성과 (키 없이 볼 수 있는 것부터)
 
 1. `data/reports/ypp-latest.md` — 매주 월요일 자동 리포트(구독자·공개 롱폼 시청시간·도달 예상일·형식별 성과·심사 점검·쇼츠 동물 그림 비교). 날짜를 함께 말한다.
-2. 최근 게시 결과: 공개 저장소라 아래가 인증 없이 된다.
+2. 최근 게시 결과: 2026-11-29부터 게시는 사장님 PC 작업 스케줄러가 한다 — 먼저 `../logs/last-status.txt` 끝부분(성공·실패·건너뜀)과 `../logs/weekly-check.md` 를 본다. 그 이전 기록·수동 실행은 아래 GitHub 조회로 본다(공개 저장소라 인증 없이 된다).
    - `curl -s "https://api.github.com/repos/keun4jang/MysteryCut/actions/workflows/post-reel.yml/runs?per_page=6&event=schedule"`
    - `.../post-longform.yml/runs?per_page=3&event=schedule`
    - 실패(conclusion=failure)가 있으면 맨 먼저 말한다.

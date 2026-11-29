@@ -1,7 +1,8 @@
 # 미스터리 컷 (MysteryCut) — 작업 안내
 
 실제 기록된 미스터리·사건을 위키백과 등 공개 자료로 정리해 유튜브(쇼츠·롱폼)와 인스타그램에 자동 게시하는 시스템.
-게시는 GitHub Actions 가 돌린다(사장님 컴퓨터가 꺼져 있어도 됨). 이 폴더는 코드·이력의 사본이다.
+**2026-11-29부터 게시는 사장님 데스크톱의 작업 스케줄러가 돌린다**(사장님 지시 — GitHub Actions 예약은 꺼 둠, 클로드 토큰 안 씀).
+게시일 17~23시에는 PC가 켜져 있어야 한다. 코드·게시 이력은 여전히 GitHub 에 저장한다(이력은 GitHub 가 기준).
 
 ## 사장님이 "미스터리컷 시작"이라고 하면
 `mysterycut-start` 스킬(`.claude/skills/mysterycut-start/SKILL.md`)을 따른다:
@@ -14,7 +15,8 @@ PC·GitHub 저장소를 최신으로 맞추고(없으면 GitHub 에서 받아 �
 - **2026-01-01 이전에 올린 옛 '새미했다' 영상은 절대 건드리지 않는다**(수정·삭제·비공개·댓글 모두 금지, `scripts/legacyGuard.mts`).
 - **업로드 시각은 매번 다르게, 17:00~23:00 KST 사이.**
 - **비용이 드는 것은 사장님 승인 없이 쓰지 않는다**(Gemini 무료 등급, edge-tts, Pexels, AI Horde 등 무료만).
-- **비밀 키·클라이언트 JSON 파일을 절대 커밋하지 않는다.** 키는 GitHub 저장소 Secrets 에만 있다(로컬 `.env` 는 읽지도 출력하지도 않는다).
+- **비밀 키·클라이언트 JSON 파일을 절대 커밋하지 않는다.** 키는 이 PC의 `.env`(git 무시)와 GitHub 저장소 Secrets 에 있다. `.env` 는 읽지도 출력하지도 않는다(스크립트만 읽는다).
+- **클로드가 자동으로 도는 작업은 Sonnet 으로**(토큰 절약). 게시·점검 스크립트 자체는 클로드를 쓰지 않는다.
 - 실패는 바로 보고하고, 작업이 끝나면 이어가기 메모를 갱신한다.
 
 ## 어디에 무엇이
@@ -33,4 +35,11 @@ npm ci
 npm run typecheck
 npx tsx scripts/testSafetyGates.mts
 ```
-실제 게시·드라이런은 키가 필요해 로컬에서 돌리지 않는다 — GitHub Actions 에서 `dry_run` 으로 실행한다.
+## PC 자동화 (scripts/pc, 작업 스케줄러 `MysteryCut ...`)
+- `MysteryCut 쇼츠 게시` 화·목·토·일 16:50, `MysteryCut 롱폼 게시` 수·토 16:52 → `run-post.ps1 -Kind reel|longform`(17~23시 무작위 시각까지 기다렸다 게시, 22:30 이후면 건너뜀)
+- `MysteryCut 정기 점검` 월·수·금 09:41 → `run-maint.ps1`(유튜브 로그인 점검, 월요일엔 인스타 토큰 갱신 + 주간 리포트)
+- `MysteryCut 주간 점검 요약(Sonnet)` 월 10:15 → `run-weekly-check.ps1`(읽기만, 결과 `../logs/weekly-check.md`)
+- 결과 한 줄 기록: `../logs/last-status.txt`, 실행별 로그: `../logs/*.log`
+- 시험 제작(게시 안 함): `powershell -ExecutionPolicy Bypass -File scripts\pcun-post.ps1 -Kind reel -DryRun -NoWait`
+- GitHub 로 되돌리려면: 작업 스케줄러 3개를 '사용 안 함'으로 바꾸고 `gh workflow enable post-reel.yml post-longform.yml ypp-report.yml check-youtube-auth.yml refresh-token.yml health-check.yml`. **둘 다 켜 두면 같은 날 두 번 게시된다.**
+- 수동 워크플로(set-title, set-thumbnail, stats-report 등)와 `dry_run` 은 GitHub Actions 에서 그대로 쓸 수 있다.

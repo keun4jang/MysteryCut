@@ -72,10 +72,10 @@ try {
   if ($DryRun) { $extra += '--no-publish' }
   if ($Kind -eq 'reel') {
     Say 'npm run pipeline 시작'
-    cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | Tee-Object -FilePath $log -Append
+    cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   } else {
     Say 'npm run longform 시작'
-    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=auto --seed-video-id= 2>&1" | Tee-Object -FilePath $log -Append
+    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=auto --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   }
   $code = $LASTEXITCODE
 
@@ -83,7 +83,7 @@ try {
     # 게시 이력·썸네일을 GitHub 에 저장(실패해도 게시는 이미 끝난 뒤일 수 있으므로 항상 시도)
     $branch = (git branch --show-current)
     $msg = if ($Kind -eq 'reel') { 'chore: 게시 이력·썸네일·API 버전 정보 업데이트 [skip ci]' } else { 'chore: 롱폼 게시 이력 업데이트 [skip ci]' }
-    npx tsx scripts/commitPostHistory.mts $branch $msg 2>&1 | Tee-Object -FilePath $log -Append
+    npx tsx scripts/commitPostHistory.mts $branch $msg 2>&1 | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   }
   if ($code -eq 0) { Finish '성공' 0 } else { Finish "실패 - 종료 코드 $code (로그 확인)" $code }
 }
