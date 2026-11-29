@@ -4458,6 +4458,28 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EB%82%9C%EC%A4%91%EC%9D%BC%EA%B8%B0",
       "visual": "animal",
       "titleTest": "control"
+    },
+    {
+      "caseKey": "son-yang-jun-1950",
+      "title": "두 아들을 잃은 아버지는 원수를 양아들로 삼았다",
+      "premise": "원수의 자식을 용서하고 품에 안은 위대한 사랑의 기록",
+      "at": "2026-11-29",
+      "hashtags": [
+        "감동실화",
+        "실화",
+        "역사속의인",
+        "한국전쟁",
+        "실화미담",
+        "감동이야기",
+        "역사기록",
+        "용서"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "fiWdbLuB6NM",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%86%90%EC%96%91%EC%9B%90",
+      "visual": "animal",
+      "titleTest": "twist"
     }
   ]
 }
