@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { selectComposition, renderStill } from "@remotion/renderer";
@@ -30,7 +31,7 @@ if (process.argv[4]) colors.tension = process.argv[4];
 
 const inputProps: ReelInputProps = {
   title: "미스터리 예시",
-  thumbTitle: "피가 전부\n사라졌다",
+  thumbTitle: (process.env.THUMB_TITLE ?? "피가 전부\n사라졌다").replace(/\\n/g, "\n"),
   // 6번째 인자로 배지 문구 지정 (미지정 시 컴포넌트 기본값 확인용으로 undefined)
   thumbBadge: process.argv[6],
   moodKeywords: ["긴장", "밤"],
@@ -51,9 +52,13 @@ const inputProps: ReelInputProps = {
   ],
 };
 
-const composition = await selectComposition({ serveUrl, id: "MysteryReel", inputProps });
+const browserExecutable =
+  process.env.REMOTION_BROWSER_EXECUTABLE ??
+  ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"].find((p) => fs.existsSync(p)) ??
+  null;
+const composition = await selectComposition({ serveUrl, id: "MysteryReel", inputProps, browserExecutable });
 const output = path.resolve(process.argv[2] ?? "scratchpad/still.png");
 // frame 0 = 썸네일 카드, 그 외 = 자막 화면
 const frame = Number(process.argv[5] ?? 20);
-await renderStill({ composition, serveUrl, output, inputProps, frame });
+await renderStill({ composition, serveUrl, output, inputProps, frame, browserExecutable });
 console.log("STILL:", output);

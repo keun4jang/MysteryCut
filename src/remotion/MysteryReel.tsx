@@ -509,14 +509,26 @@ const ThumbnailCard: React.FC<{
 }> = ({ title, badge, bgSrc, theme }) => {
   // LLM 이 줄바꿈을 실제 개행 대신 '\n' 두 글자(백슬래시+n)로 출력하는 경우가 있어
   // 정규화 후 분리. 빈 줄/양끝 공백도 정리.
-  const lines = title
+  const given = title
     .replace(/\\n/g, "\n")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+  // 11/30 주간 점검: 문구 칸 폭(약 770px)에 비해 글자가 커서 한 줄이 브라우저 임의로 다시 꺾였다
+  // ('두개골' 한 낱말만 다음 줄, 조사 단위 개행 — 4주 연속 지적). 7자 넘는 줄은 가운데에 가장 가까운
+  // 띄어쓰기에서 우리가 직접 나누고, 가장 긴 줄이 한 줄에 들어가는 크기로 맞춘다.
+  const splitMid = (l: string): string[] => {
+    if (l.length <= 7 || !l.includes(" ")) return [l];
+    const mid = l.length / 2;
+    let at = -1;
+    for (let i = 0; i < l.length; i++) if (l[i] === " " && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+    return [l.slice(0, at).trim(), l.slice(at + 1).trim()];
+  };
+  const expanded = given.flatMap(splitMid);
+  const lines = expanded.length <= 4 ? expanded : given;
   const longest = Math.max(...lines.map((l) => l.length), 1);
-  // 글자수에 따라 크기 자동 조절 (짧을수록 큼직하게)
-  const fontSize = longest <= 7 ? 160 : longest <= 10 ? 136 : longest <= 14 ? 112 : 94;
+  // 가장 긴 줄이 한 줄에 들어가는 크기(글자당 약 1em, 칸 폭 760px 기준), 84~160px
+  const fontSize = Math.max(84, Math.min(160, Math.floor(760 / longest)));
 
   const accent = theme.grade?.accent ?? theme.colors.reveal;
   const marker = theme.grade?.thumbMarker ?? "brackets";
