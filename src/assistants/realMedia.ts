@@ -271,8 +271,11 @@ async function commonsAssets(sources: SourceDoc[], max: number): Promise<RealAss
     let skipped = 0;
     for (const f of files) {
       if (out.length >= max) break;
-      if (seen.has(f.title)) continue;
-      seen.add(f.title);
+      // 같은 공용 파일이 언어판마다 다른 접두어로 온다(File:·파일:·Datei:) — 접두어를 떼고 비교
+      // (12/1 드라이런: 자판기 사진 한 장이 4번 들어감)
+      const key = f.title.replace(/^[^:]+:/, "").replace(/_/g, " ").trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
       const v = vetCommonsFile(f);
       if (!v.ok) {
         skipped++;
