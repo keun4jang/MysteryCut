@@ -20,6 +20,7 @@ import { thumbTitleIssues } from "../src/assistants/longformProducer.js";
 import { planIssues, THUMB_REFRESH_PLAN } from "./thumbRefreshPlan.mjs";
 import { sourceOverlap, MAX_SOURCE_OVERLAP } from "../src/lib/originality.js";
 import { findSensitiveTerms, softenText } from "../src/lib/safeText.js";
+import { vetCommonsFile, folderMatchesCase, type CommonsFile } from "../src/assistants/realMedia.js";
 import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
@@ -248,6 +249,40 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("지역 가중치 5·3·1·1·1", weights === "5,3,1,1,1", weights);
   check("지역 순서: 한국이 첫째이고 조선·근현대·정치 제외 명시", /한국/.test(REGION_ANGLES[0].pick) && /조선/.test(REGION_ANGLES[0].pick) && /근현대/.test(REGION_ANGLES[0].pick) && /정치 논란/.test(REGION_ANGLES[0].pick));
   check("아시아는 일본 우선", /일본\(우선\)/.test(REGION_ANGLES[1].pick));
+}
+
+// ── 실제 자료(12/1~): 허락 없이 쓸 수 있는 공용 사진만 통과 ──────────────────────
+{
+  const file = (over: Partial<CommonsFile> & { meta?: Record<string, string> }): CommonsFile => ({
+    title: over.title ?? "File:Asahi Shimbun newspaper clipping (7 July 1949 issue).jpg",
+    imagerepository: over.imagerepository ?? "shared",
+    imageinfo: [
+      {
+        thumburl: "https://upload.wikimedia.org/x.jpg",
+        width: 1600,
+        height: 1100,
+        mime: "image/jpeg",
+        extmetadata: Object.fromEntries(
+          Object.entries({ License: "pd", LicenseShortName: "Public domain", Artist: "The Asahi Shimbun Company", ...(over.meta ?? {}) }).map(([k, v]) => [k, { value: v }]),
+        ),
+      },
+    ],
+  });
+  const why = (f: CommonsFile) => { const v = vetCommonsFile(f); return v.ok ? "ok" : v.why; };
+  check("실제 자료: 퍼블릭 도메인 공용 사진 통과", why(file({})) === "ok", why(file({})));
+  check("실제 자료: CC BY-SA 통과", why(file({ meta: { License: "cc-by-sa-4.0", LicenseShortName: "CC BY-SA 4.0" } })) === "ok");
+  check("실제 자료: 공정 이용(위키백과 자체 보관) 제외", why(file({ imagerepository: "local" })) !== "ok");
+  check("실제 자료: 비영리 전용(NC) 제외", why(file({ meta: { License: "cc-by-nc-sa-4.0", LicenseShortName: "CC BY-NC-SA 4.0" } })) !== "ok");
+  check("실제 자료: 변경 금지(ND) 제외", why(file({ meta: { License: "cc-by-nd-2.0", LicenseShortName: "CC BY-ND 2.0" } })) !== "ok");
+  check("실제 자료: 라이선스 표시 없음 제외", why(file({ meta: { License: "", LicenseShortName: "" } })) !== "ok");
+  check("실제 자료: 아동 사진 제외", why(file({ meta: { ImageDescription: "Two children playing near the house" } })) === "아동");
+  check("실제 자료: 시신·처형 사진 제외", why(file({ meta: { ImageDescription: "The corpse found near the tracks" } })) === "보기 힘든 자료");
+  check("실제 자료: 생존 인물 가능성 제외", why(file({ meta: { Categories: "1975 births|Living people" } })) === "생존 인물 가능성");
+  check("실제 자료: 초상권 경고 제외", why(file({ meta: { Restrictions: "personality" } })) === "생존 인물 가능성");
+  check("실제 자료: 깃발·로고 제외", why(file({ title: "File:Flag of Japan.svg.png" })) === "장식 파일");
+  check("사장님 자료 폴더: '시모야마' ↔ '시모야마 사건'", folderMatchesCase("시모야마", ["시모야마 사건", "shimoyama-incident-1949"]));
+  check("사장님 자료 폴더: 다른 사건은 안 맞음", !folderMatchesCase("미타카 사건", ["시모야마 사건", "shimoyama-incident-1949"]));
+  check("사장님 자료 폴더: 2자 이하 이름은 무시", !folderMatchesCase("사건", ["시모야마 사건"]));
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

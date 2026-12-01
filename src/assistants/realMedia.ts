@@ -1,0 +1,370 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { config } from "../config.js";
+import type { SourceDoc } from "../lib/sources.js";
+import type { NarratedSegment } from "../types.js";
+import { CHILD_RE } from "./broll.js";
+
+/**
+ * 실제 자료 어시스트(12/1 사장님 요청: "실제 사건이면 실제 자료를 넣어 내용을 풍부하게").
+ *
+ * 두 갈래:
+ *  ① 사장님 자료 폴더 — 사장님이 직접 허락받았거나 구입한 사진·영상. 저장소 밖
+ *     `../자료/<사건 이름>/` 에 넣어 두면 그 사건 영상에 가장 먼저 쓴다.
+ *     (저장소는 공개라 이 자료는 절대 커밋하지 않는다 — 그래서 저장소 밖에 둔다.)
+ *     같은 폴더에 `출처.txt` 가 있으면 첫 줄을 화면 출처 표시로 쓴다.
+ *  ② 위키미디어 공용 — 사건 원문(위키백과 문서)에 실린 사진 중 허락 없이 쓸 수 있는
+ *     것만(퍼블릭 도메인·CC0·CC BY·CC BY-SA). 영문 위키백과가 '공정 이용'으로 올려 둔
+ *     비자유 이미지는 공용(shared)이 아니라서 걸러진다.
+ *
+ * 방송 뉴스·다른 유튜브 영상·통신사 사진은 자동으로 가져오지 않는다(저작권 경고 위험).
+ * 화면에는 항상 '실제 자료 · 출처'를 함께 띄운다(CC BY 저작자 표시 의무 + 시청자 신뢰).
+ */
+
+const BROLL_DIR = path.join(config.paths.public, "broll");
+const UA = "MysteryCutBot/1.0 (https://github.com/keun4jang/MysteryCut; educational documentary)";
+
+export interface RealAsset {
+  /** public/ 상대경로 */
+  src: string;
+  kind: "image" | "video";
+  origin: "owner" | "commons";
+  /** 화면에 띄우는 짧은 출처(예: "Wikimedia Commons · John Doe · CC BY-SA 4.0") */
+  credit: string;
+  /** 설명란에 적는 긴 출처 한 줄 */
+  creditLine: string;
+  /** 영상 길이(초) — 영상일 때만 */
+  duration?: number;
+}
+
+/** 사장님 자료 폴더 위치: MYSTERYCUT_ASSETS_DIR 또는 저장소 옆 `자료` 폴더 */
+export function ownerAssetsRoot(): string {
+  return process.env.MYSTERYCUT_ASSETS_DIR?.trim() || path.resolve(config.paths.root, "..", "자료");
+}
+
+const normName = (s: string) => s.toLowerCase().replace(/[^0-9a-z가-힣぀-ヿ一-鿿]/g, "");
+
+/**
+ * 폴더 이름이 사건을 가리키는가 — 폴더 이름(3자 이상)이 사건 제목·식별자·원문 제목 중
+ * 하나에 통째로 들어 있거나 그 반대면 같은 사건으로 본다. 예: 폴더 "시모야마" ↔ "시모야마 사건".
+ */
+export function folderMatchesCase(folder: string, keys: string[]): boolean {
+  const f = normName(folder);
+  if (f.length < 3) return false;
+  return keys.some((k) => {
+    const n = normName(k);
+    return n.length >= 3 && (n.includes(f) || f.includes(n));
+  });
+}
+
+const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+const VID_EXT = /\.(mp4|webm)$/i;
+
+async function ownerAssets(keys: string[], max: number): Promise<RealAsset[]> {
+  const root = ownerAssetsRoot();
+  let dirs: string[] = [];
+  try {
+    dirs = (await fs.readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch {
+    return []; // 폴더가 없으면 조용히 건너뜀
+  }
+  const dir = dirs.find((d) => folderMatchesCase(d, keys));
+  if (!dir) return [];
+  const abs = path.join(root, dir);
+  const files = (await fs.readdir(abs)).filter((f) => IMG_EXT.test(f) || VID_EXT.test(f)).sort();
+  let credit = "";
+  try {
+    credit = (await fs.readFile(path.join(abs, "출처.txt"), "utf8")).split(/\r?\n/)[0].trim().slice(0, 60);
+  } catch {
+    /* 출처 파일 없음 — 화면 출처 표시 생략 */
+  }
+  const out: RealAsset[] = [];
+  for (const f of files.slice(0, max)) {
+    const ext = path.extname(f).toLowerCase();
+    const name = `real-owner-${out.length}${ext}`;
+    const dest = path.join(BROLL_DIR, name);
+    await fs.copyFile(path.join(abs, f), dest);
+    const asset: RealAsset = {
+      src: `broll/${name}`,
+      kind: VID_EXT.test(f) ? "video" : "image",
+      origin: "owner",
+      credit,
+      creditLine: credit ? `${f} — ${credit}` : "",
+    };
+    if (asset.kind === "video") {
+      try {
+        const { getVideoMetadata } = await import("@remotion/renderer");
+        const meta = await getVideoMetadata(dest);
+        if (!meta.durationInSeconds || meta.durationInSeconds < 2 || meta.codec === "unknown") throw new Error("읽을 수 없음");
+        asset.duration = meta.durationInSeconds;
+      } catch {
+        console.log(`   📁 사장님 자료 "${f}" — 영상을 읽지 못해 건너뜀`);
+        await fs.rm(dest, { force: true });
+        continue;
+      }
+    }
+    out.push(asset);
+  }
+  if (out.length) console.log(`   📁 사장님 자료 폴더 "${dir}" → ${out.length}개 사용`);
+  return out;
+}
+
+// ── 위키미디어 공용 ─────────────────────────────────────────────────────────
+
+interface ExtMeta {
+  [k: string]: { value?: string } | undefined;
+}
+export interface CommonsFile {
+  title: string;
+  imagerepository?: string;
+  imageinfo?: Array<{
+    thumburl?: string;
+    url?: string;
+    descriptionurl?: string;
+    width?: number;
+    height?: number;
+    mime?: string;
+    extmetadata?: ExtMeta;
+  }>;
+}
+
+const stripHtml = (s = "") =>
+  s
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** 허락 없이 쓸 수 있는 라이선스인가(비영리 전용·변경 금지·공정 이용은 제외) */
+export function freeLicense(meta: ExtMeta = {}): string | undefined {
+  const code = (meta.License?.value ?? "").toLowerCase();
+  const short = stripHtml(meta.LicenseShortName?.value ?? "");
+  const both = `${code} ${short.toLowerCase()}`;
+  if (/\b(nc|nd)\b|non-?commercial|no ?deriv|fair use|non-free|copyrighted free use provided/.test(both.replace(/-/g, " ")))
+    return undefined;
+  if (/^cc0|^pd|public domain|no restrictions/.test(code) || /public domain|^pd\b|cc0|no restrictions/i.test(short))
+    return short || "Public domain";
+  if (/^cc-by(-sa)?-\d/.test(code) || /^cc by(-sa)? \d/i.test(short)) return short || code.toUpperCase();
+  return undefined;
+}
+
+/** 아이콘·깃발·로고 같은 장식 파일(사건 자료가 아님) */
+const DECOR_RE =
+  /(logo|icon|location[ _]map|locator|flag[ _]of|coat[ _]of[ _]arms|seal[ _]of|emblem|insignia|pictogram|symbol|stub|commons-|wiki(pedia|source|news|quote|data)|ambox|padlock|nuvola|crystal|signature|blank|question[ _]book|edit-clear|gnome-|oojs|red[ _]pog|location[ _]dot|disambig|folder[ _]hexagonal|speaker|loudspeaker)/i;
+/** 시청자가 보기 힘든 자료(시신·처형 등) — 연령 제한·수익 제한 위험 */
+const GORY_RE = /\b(corpse|cadaver|dead bod(y|ies)|autopsy|post-?mortem|execut(ion|ed)|hanging|lynch\w*|decapitat\w*|beheading|mutilat\w*|nude|naked|victims? bod(y|ies)|human remains|skeleton of)\b/i;
+/** 살아 있는 인물일 수 있는 사진 — 채널 규칙(생존 인물 특정 금지) */
+const LIVING_RE = /living people|\b(19[4-9]\d|20[0-2]\d) births\b/i;
+
+/**
+ * 공용 파일 1개 → 쓸 수 있으면 출처 정보, 아니면 이유.
+ * 네트워크 없이 검사할 수 있게 순수 함수로 둔다(testSafetyGates 에서 호출).
+ */
+export function vetCommonsFile(f: CommonsFile): { ok: true; license: string; artist: string } | { ok: false; why: string } {
+  const info = f.imageinfo?.[0];
+  if (!info) return { ok: false, why: "정보 없음" };
+  if (f.imagerepository !== "shared") return { ok: false, why: "공용 파일 아님(공정 이용 등)" };
+  if (!/^image\/(jpeg|png|tiff|webp)$/.test(info.mime ?? "")) return { ok: false, why: "사진 형식 아님" };
+  if ((info.width ?? 0) < 500 || (info.height ?? 0) < 380) return { ok: false, why: "너무 작음" };
+  if (DECOR_RE.test(f.title)) return { ok: false, why: "장식 파일" };
+  const meta = info.extmetadata ?? {};
+  const license = freeLicense(meta);
+  if (!license) return { ok: false, why: "자유 라이선스 아님" };
+  const text = [f.title, stripHtml(meta.ImageDescription?.value), meta.Categories?.value ?? "", stripHtml(meta.ObjectName?.value)].join(" ");
+  const restrictions = (meta.Restrictions?.value ?? "").toLowerCase();
+  if (CHILD_RE.test(text)) return { ok: false, why: "아동" };
+  if (GORY_RE.test(text)) return { ok: false, why: "보기 힘든 자료" };
+  if (LIVING_RE.test(text) || restrictions.includes("personality")) return { ok: false, why: "생존 인물 가능성" };
+  if (restrictions.includes("trademark")) return { ok: false, why: "상표" };
+  // 작가 이름이 '미상'이거나 설명문처럼 길면 화면에는 생략한다(설명란 출처에 파일 주소가 남는다)
+  const rawArtist = stripHtml(meta.Artist?.value);
+  const artist = /unknown|anonymous|미상/i.test(rawArtist) || rawArtist.length > 40 ? "" : rawArtist;
+  return { ok: true, license, artist };
+}
+
+interface WikiPage {
+  host: string;
+  title: string;
+}
+
+/** 원문 문서 → 위키백과 문서 위치(위키뉴스·위키문헌 문서에는 사건 사진이 거의 없어 제외) */
+function wikiPageOf(doc: SourceDoc): WikiPage | undefined {
+  try {
+    const host = new URL(doc.url).host;
+    return /\.wikipedia\.org$/.test(host) ? { host, title: doc.title } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 같은 사건의 다른 언어판 문서 — 사건이 일어난 나라의 언어판에 기록 사진이 더 많다
+ * (12/1 실측: 시모야마 사건은 한국어·영어판에 쓸 사진이 거의 없음).
+ */
+const EXTRA_LANGS = ["ja", "en", "ko", "zh", "de", "fr", "es", "ru", "it"];
+async function otherLanguagePages(page: WikiPage): Promise<WikiPage[]> {
+  const qs = new URLSearchParams({
+    format: "json",
+    origin: "*",
+    action: "query",
+    titles: page.title,
+    redirects: "1",
+    prop: "langlinks",
+    lllimit: "500",
+  });
+  const res = await fetch(`https://${page.host}/w/api.php?${qs}`, {
+    headers: { "User-Agent": UA },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { query?: { pages?: Record<string, { langlinks?: Array<{ lang: string; "*": string }> }> } };
+  const links = Object.values(json.query?.pages ?? {}).flatMap((p) => p.langlinks ?? []);
+  return EXTRA_LANGS.flatMap((lang) => {
+    const hit = links.find((l) => l.lang === lang);
+    return hit ? [{ host: `${lang}.wikipedia.org`, title: hit["*"] }] : [];
+  });
+}
+
+async function commonsFilesOf(page: WikiPage): Promise<CommonsFile[]> {
+  const { host } = page;
+  const qs = new URLSearchParams({
+    format: "json",
+    origin: "*",
+    action: "query",
+    titles: page.title,
+    redirects: "1",
+    generator: "images",
+    gimlimit: "50",
+    prop: "imageinfo",
+    iiprop: "url|size|mime|extmetadata",
+    iiurlwidth: "1600",
+  });
+  const res = await fetch(`https://${host}/w/api.php?${qs}`, {
+    headers: { "User-Agent": UA },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { query?: { pages?: Record<string, CommonsFile> } };
+  return Object.values(json.query?.pages ?? {});
+}
+
+async function commonsAssets(sources: SourceDoc[], max: number): Promise<RealAsset[]> {
+  const out: RealAsset[] = [];
+  const seen = new Set<string>();
+  const pages = sources.flatMap((d) => wikiPageOf(d) ?? []);
+  // 원문 문서들 다음에, 첫 문서의 다른 언어판을 이어서 본다
+  if (pages[0]) {
+    const more = await otherLanguagePages(pages[0]).catch(() => []);
+    for (const m of more) if (!pages.some((p) => p.host === m.host)) pages.push(m);
+  }
+  for (const doc of pages.slice(0, 8)) {
+    if (out.length >= max) break;
+    let files: CommonsFile[] = [];
+    try {
+      files = await commonsFilesOf(doc);
+    } catch {
+      continue;
+    }
+    let skipped = 0;
+    for (const f of files) {
+      if (out.length >= max) break;
+      if (seen.has(f.title)) continue;
+      seen.add(f.title);
+      const v = vetCommonsFile(f);
+      if (!v.ok) {
+        skipped++;
+        continue;
+      }
+      const info = f.imageinfo![0];
+      const link = info.thumburl ?? info.url;
+      if (!link) continue;
+      try {
+        const img = await fetch(link, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30_000) });
+        if (!img.ok) continue;
+        const buf = Buffer.from(await img.arrayBuffer());
+        if (buf.length < 8_000 || buf.length > 12 * 1024 * 1024) continue;
+        const ext = buf[0] === 0x89 ? "png" : "jpg";
+        const name = `real-commons-${out.length}.${ext}`;
+        await fs.writeFile(path.join(BROLL_DIR, name), buf);
+        const fileName = f.title.replace(/^[^:]+:/, "");
+        const credit = ["Wikimedia Commons", v.artist, v.license].filter(Boolean).join(" · ");
+        out.push({
+          src: `broll/${name}`,
+          kind: "image",
+          origin: "commons",
+          credit,
+          creditLine: `${fileName} — ${v.artist || "작가 미상"}, ${v.license} (${info.descriptionurl ?? "Wikimedia Commons"})`,
+        });
+        console.log(`   🏛️  실제 자료: "${fileName}" (${v.license})`);
+      } catch {
+        /* 한 장 실패는 건너뜀 */
+      }
+    }
+    if (skipped) console.log(`   🏛️  "${doc.title}" 문서 사진 ${skipped}장은 쓰지 않음(라이선스·장식·인물·크기)`);
+  }
+  return out;
+}
+
+/** 사건의 실제 자료 모으기 — 사장님 자료가 먼저, 그다음 위키미디어 공용. 실패해도 빈 목록(게시는 계속). */
+export async function gatherRealMedia(
+  sources: SourceDoc[],
+  keys: string[],
+  max = 6,
+): Promise<RealAsset[]> {
+  await fs.mkdir(BROLL_DIR, { recursive: true });
+  const own = await ownerAssets([...keys, ...sources.map((s) => s.title)], max).catch(() => []);
+  const rest = own.length < max ? await commonsAssets(sources, max - own.length).catch(() => []) : [];
+  return [...own, ...rest];
+}
+
+/**
+ * 쇼츠 장면에 실제 자료 배치 — 장면의 절반까지만, 앞에서부터 고르게 퍼뜨린다
+ * (원문 문서의 사진 순서가 대체로 이야기 순서와 같다). 마지막 장면(댓글 유도)은 건드리지 않는다.
+ * 돌려주는 값: 실제로 화면에 쓴 자료.
+ */
+export function placeRealMedia(segments: NarratedSegment[], assets: RealAsset[]): RealAsset[] {
+  if (!assets.length || !segments.length) return [];
+  const sceneOf = (s: NarratedSegment, i: number) => s.sceneIndex ?? i;
+  const scenes = [...new Set(segments.map(sceneOf))];
+  // 마지막 3컷(댓글 유도 + 롱폼 안내 배지가 뜨는 구간)이 속한 장면은 건드리지 않는다
+  const tail = new Set(segments.slice(-3).map((s, k) => sceneOf(s, segments.length - 3 + k)));
+  const head = scenes.filter((sc) => !tail.has(sc));
+  const usable = head.length ? head : scenes;
+  const n = Math.min(assets.length, Math.max(1, Math.ceil(usable.length / 2)));
+  const used: RealAsset[] = [];
+  for (let k = 0; k < n; k++) {
+    const scene = usable[Math.floor((k * usable.length) / n)];
+    const a = assets[k];
+    for (const [i, s] of segments.entries()) {
+      if (sceneOf(s, i) !== scene) continue;
+      if (a.kind === "video") {
+        s.bgVideoSrc = a.src;
+        s.bgVideoDuration = a.duration;
+        delete s.bgBlur;
+      } else {
+        s.bgSrc = a.src;
+        delete s.bgVideoSrc;
+        delete s.bgVideoDuration;
+        delete s.bgBlur;
+      }
+      s.bgReal = { credit: a.credit, origin: a.origin };
+    }
+    used.push(a);
+    console.log(`   🏛️  장면 ${scene + 1} ← 실제 자료(${a.origin === "owner" ? "사장님 자료" : "위키미디어 공용"}) ${a.src}`);
+  }
+  return used;
+}
+
+/** 설명란 참고자료에 실제 자료 출처를 덧붙이고, '자료 이미지' 안내 문구를 실제와 맞게 바꾼다 */
+export function withRealMediaCredits(citation: string, used: RealAsset[]): string {
+  const lines = used.map((a) => a.creditLine).filter(Boolean);
+  if (!used.length) return citation;
+  const fixed = citation.replace(
+    "영상 속 인물·장소 이미지는 실제 사건 자료가 아닌 내용 이해를 위한 자료 이미지입니다.",
+    "화면에 '관련 기록 사진'·'실제 자료'라고 표시된 이미지만 사건과 관련된 기록 자료이며, 그 밖의 화면은 내용 이해를 위한 자료 이미지입니다.",
+  );
+  return lines.length ? `${fixed}\n\n영상 속 실제 자료 출처\n${lines.map((l) => `- ${l}`).join("\n")}` : fixed;
+}

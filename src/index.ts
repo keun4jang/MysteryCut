@@ -7,6 +7,7 @@ import { writeReelPlan, proposeCase } from "./assistants/producer.js";
 import { gatherSources, sourcesCitation, warmStoryControversy, politicalControversy, sameCaseInHistory, isNonCaseTitle, isSexCrimeCase, confirmCaseIdentity, type SourceDoc } from "./lib/sources.js";
 import { narrate } from "./assistants/narrator.js";
 import { attachBroll } from "./assistants/broll.js";
+import { gatherRealMedia, placeRealMedia, withRealMediaCredits } from "./assistants/realMedia.js";
 import { attachAnimalArt } from "./assistants/animalArt.js";
 import { renderReel } from "./render.js";
 import { publishReel } from "./assistants/publisher.js";
@@ -230,6 +231,18 @@ async function main() {
 
   console.log("④-b 배경 자료화면(Pexels)...");
   await attachBroll(segments);
+  // 12/1~ 실제 자료: 사장님 자료 폴더(../자료/<사건>) → 위키미디어 공용(자유 라이선스만). 실패해도 게시는 계속.
+  if (process.env.REAL_MEDIA !== "0") {
+    console.log("④-b2 실제 자료(사장님 자료 폴더·위키미디어 공용)...");
+    try {
+      const assets = await gatherRealMedia(sources, [idea.title, idea.caseKey ?? "", probe.title]);
+      const used = placeRealMedia(segments, assets);
+      if (!used.length) console.log("   🏛️  쓸 수 있는 실제 자료 없음 — 자료 화면 그대로");
+      else if (metadata.sourcesCitation) metadata.sourcesCitation = withRealMediaCredits(metadata.sourcesCitation, used);
+    } catch (e) {
+      console.warn(`   ⚠️ 실제 자료 단계 실패 — 자료 화면으로 진행: ${e instanceof Error ? e.message : e}`);
+    }
+  }
   // 11/13~ 3주 시험: 첫 장면·반전 장면만 동물 캐릭터 그림으로(무료 AI Horde). 기준 미달이면 사진 유지.
   // 실패해도 게시는 계속(사진 그대로). 이력에 visual 을 남겨 조회수를 비교한다(yppReport ⑤).
   let visual: "animal" | "photo" = "photo";

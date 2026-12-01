@@ -115,6 +115,7 @@ export async function attachAnimalArt(segments: NarratedSegment[], idea: StoryId
           delete s.bgVideoSrc;
           delete s.bgVideoDuration;
           delete s.bgBlur;
+          delete s.bgReal;
         }
       applied++;
       console.log(`   🦊 장면 ${t.scene + 1}: 동물 그림 적용(${best.score}/10) → broll/${file}`);

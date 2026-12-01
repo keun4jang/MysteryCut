@@ -283,6 +283,46 @@ const SegmentView: React.FC<{
             </Loop>
           </Sequence>
         </AbsoluteFill>
+      ) : seg.bgSrc && seg.bgReal ? (
+        // 실제 자료 사진(12/1~): 잘라서 채우지 않는다 — 흐린 같은 사진을 바탕에 깔고,
+        // 워터마크 아래·자막 위 구역에 사진 전체를 액자처럼 보여 준다(기록 사진은 가로형·저해상도가 많다).
+        <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
+          <Img
+            src={staticFile(seg.bgSrc)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: "scale(1.25)",
+              filter: `blur(34px) brightness(0.62) saturate(0.8) ${bgFilter}`,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 285,
+              left: 48,
+              right: 48,
+              height: 445,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Img
+              src={staticFile(seg.bgSrc)}
+              style={{
+                maxWidth: "100%",
+                maxHeight: "100%",
+                objectFit: "contain",
+                border: "4px solid rgba(255,255,255,0.92)",
+                boxShadow: "0 18px 60px rgba(0,0,0,0.75)",
+                // 액자 사진은 아주 천천히만 움직인다(컷마다 방향 교차)
+                transform: `scale(${(1 + 0.03 * (zoomIn ? frame / slotFrames : 1 - frame / slotFrames)).toFixed(4)}) rotate(${(seg.shot ?? 0) % 2 === 0 ? -0.6 : 0.6}deg)`,
+              }}
+            />
+          </div>
+        </AbsoluteFill>
       ) : seg.bgSrc ? (
         <AbsoluteFill>
           <Img
@@ -307,8 +347,8 @@ const SegmentView: React.FC<{
         />
       )}
 
-      {/* 장르 틴트 — 사진이 제각각이어도 한 벌의 색으로 묶는다 */}
-      {grade ? <AbsoluteFill style={{ background: grade.tintCss }} /> : null}
+      {/* 장르 틴트 — 사진이 제각각이어도 한 벌의 색으로 묶는다 (실제 자료 사진은 원래 색 그대로) */}
+      {grade && !(seg.bgReal && !useVideo) ? <AbsoluteFill style={{ background: grade.tintCss }} /> : null}
 
       {/* 가독성 오버레이 — 전체는 옅게(사진 살림), 하단만 릴스 UI 대비로 진하게 */}
       <AbsoluteFill
@@ -317,6 +357,40 @@ const SegmentView: React.FC<{
             "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.10) 30%, rgba(0,0,0,0.16) 55%, rgba(0,0,0,0.82) 100%)",
         }}
       />
+      {/* 실제 자료 표시 + 출처(CC BY 저작자 표시) — 액자 바로 아래 */}
+      {seg.bgReal ? (
+        <div
+          style={{
+            position: "absolute",
+            top: useVideo ? 290 : 742,
+            left: 48,
+            right: 48,
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: "100%",
+              padding: "7px 18px",
+              borderRadius: 6,
+              background: "rgba(0,0,0,0.62)",
+              color: "rgba(255,255,255,0.92)",
+              fontFamily: FONT_FAMILY,
+              fontSize: 22,
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            <span style={{ color: grade?.accent ?? "#ffd76b", fontWeight: 800 }}>
+              {seg.bgReal.origin === "owner" ? "실제 자료" : "관련 기록 사진"}
+            </span>
+            {seg.bgReal.credit ? ` · ${seg.bgReal.credit}` : ""}
+          </div>
+        </div>
+      ) : null}
       {/* 자막 중심 로컬 스크림 — 화면 전체 대신 자막 뒤만 정밀하게 어둡힌다 */}
       <AbsoluteFill
         style={{
