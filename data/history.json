@@ -4480,6 +4480,28 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%86%90%EC%96%91%EC%9B%90",
       "visual": "animal",
       "titleTest": "twist"
+    },
+    {
+      "caseKey": "jeonju-lee-in-jwa-rebellion-1728",
+      "title": "상여 속에 숨겨진 무기로 청주성을 무너뜨린 1728년의 거대한 반란",
+      "premise": "영조 4년에 소론 강경파와 남인 일부가 경종의 죽음에 대한 의혹을 제기하며 대규모 무장 반란을 일으켰다.",
+      "at": "2026-12-01",
+      "hashtags": [
+        "역사속미스터리",
+        "실화",
+        "조선왕조실록",
+        "이인좌의난",
+        "한국사",
+        "미해결기록",
+        "역사기록",
+        "궁중미스터리"
+      ],
+      "angle": "'설명되지 않는 죽음'",
+      "format": "short",
+      "videoId": "5X0rKo3apEU",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%9D%B4%EC%9D%B8%EC%A2%8C%EC%9D%98_%EB%82%9C",
+      "visual": "animal",
+      "titleTest": "twist"
     }
   ]
 }
