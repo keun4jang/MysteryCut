@@ -96,7 +96,7 @@ export interface NarratedSegment {
    * 실제 자료(12/1~) — 사건 관련 기록 사진·영상(위키미디어 공용 또는 사장님이 허락받은 자료).
    * 있으면 사진을 잘라 채우지 않고 액자처럼 온전히 보여 주고 '실제 자료 · 출처'를 띄운다.
    */
-  bgReal?: { credit: string; origin: "owner" | "commons" };
+  bgReal?: { credit: string; origin: "owner" | "commons"; tall?: boolean };
   /** 비주얼 챕터 번호 (0부터 연속, scenes.ts 가 정규화). 미지정 시 세그먼트 = 장면 */
   sceneIndex?: number;
   /** 장면 안에서 몇 번째 컷인지 (0부터) — 같은 사진의 크롭·줌 변주에 사용 */

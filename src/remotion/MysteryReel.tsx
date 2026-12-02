@@ -283,7 +283,7 @@ const SegmentView: React.FC<{
             </Loop>
           </Sequence>
         </AbsoluteFill>
-      ) : seg.bgSrc && seg.bgReal ? (
+      ) : seg.bgSrc && seg.bgReal && !seg.bgReal.tall ? (
         // 실제 자료 사진(12/1~): 잘라서 채우지 않는다 — 흐린 같은 사진을 바탕에 깔고,
         // 워터마크 아래·자막 위 구역에 사진 전체를 액자처럼 보여 준다(기록 사진은 가로형·저해상도가 많다).
         <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
@@ -294,16 +294,16 @@ const SegmentView: React.FC<{
               height: "100%",
               objectFit: "cover",
               transform: "scale(1.25)",
-              filter: `blur(34px) brightness(0.62) saturate(0.8) ${bgFilter}`,
+              filter: `blur(26px) brightness(0.82) saturate(0.95) ${bgFilter}`,
             }}
           />
           <div
             style={{
               position: "absolute",
-              top: 285,
-              left: 48,
-              right: 48,
-              height: 445,
+              top: 266,
+              left: 26,
+              right: 26,
+              height: 528,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -362,7 +362,7 @@ const SegmentView: React.FC<{
         <div
           style={{
             position: "absolute",
-            top: useVideo ? 290 : 742,
+            top: useVideo || seg.bgReal.tall ? 290 : 754,
             left: 48,
             right: 48,
             display: "flex",
@@ -374,10 +374,10 @@ const SegmentView: React.FC<{
               maxWidth: "100%",
               padding: "7px 18px",
               borderRadius: 6,
-              background: "rgba(0,0,0,0.62)",
+              background: "rgba(0,0,0,0.78)",
               color: "rgba(255,255,255,0.92)",
               fontFamily: FONT_FAMILY,
-              fontSize: 22,
+              fontSize: 25,
               fontWeight: 600,
               whiteSpace: "nowrap",
               overflow: "hidden",

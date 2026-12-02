@@ -35,6 +35,8 @@ export interface RealAsset {
   creditLine: string;
   /** 영상 길이(초) — 영상일 때만 */
   duration?: number;
+  /** 세로로 긴 사진 — 액자에 넣으면 너무 작아져 화면 가득 보여 준다 */
+  tall?: boolean;
 }
 
 /** 사장님 자료 폴더 위치: MYSTERYCUT_ASSETS_DIR 또는 저장소 옆 `자료` 폴더 */
@@ -299,6 +301,7 @@ async function commonsAssets(sources: SourceDoc[], max: number): Promise<RealAss
           kind: "image",
           origin: "commons",
           credit,
+          tall: (info.height ?? 0) > (info.width ?? 0) * 1.15,
           creditLine: `${fileName} — ${v.artist || "작가 미상"}, ${v.license} (${info.descriptionurl ?? "Wikimedia Commons"})`,
         });
         console.log(`   🏛️  실제 자료: "${fileName}" (${v.license})`);
@@ -353,7 +356,7 @@ export function placeRealMedia(segments: NarratedSegment[], assets: RealAsset[])
         delete s.bgVideoDuration;
         delete s.bgBlur;
       }
-      s.bgReal = { credit: a.credit, origin: a.origin };
+      s.bgReal = { credit: a.credit, origin: a.origin, ...(a.tall ? { tall: true } : {}) };
     }
     used.push(a);
     console.log(`   🏛️  장면 ${scene + 1} ← 실제 자료(${a.origin === "owner" ? "사장님 자료" : "위키미디어 공용"}) ${a.src}`);
