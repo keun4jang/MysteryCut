@@ -527,7 +527,8 @@ const Caption: React.FC<{
           style={{
             color,
             fontFamily: FONT_FAMILY,
-            fontSize: 64,
+            // 영어 자막이 없으면(12/3 시험: 시청자 97%가 45세 이상) 그 자리만큼 한글을 더 키운다
+            fontSize: textEn ? 64 : 80,
             fontWeight: 800,
             lineHeight: 1.3,
             letterSpacing: "0px",

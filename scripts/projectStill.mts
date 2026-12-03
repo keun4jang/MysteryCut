@@ -17,6 +17,9 @@ const { inputProps } = JSON.parse(fs.readFileSync(path.join(root, "out", "projec
 // 시험용: TALL_SRC 에 적은 사진을 세로 사진(화면 가득)으로 표시해 본다
 for (const s of inputProps.segments) if (process.env.TALL_SRC && s.bgSrc === process.env.TALL_SRC && s.bgReal) s.bgReal.tall = true;
 
+// 시험용: NO_EN=1 이면 영어 자막을 뺀다
+if (process.env.NO_EN === "1") for (const s of inputProps.segments) delete s.textEn;
+
 const serveUrl = await bundle({
   entryPoint: config.paths.remotionEntry,
   publicDir: path.join(root, "public"),
