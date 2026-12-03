@@ -4480,6 +4480,49 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%86%90%EC%96%91%EC%9B%90",
       "visual": "animal",
       "titleTest": "twist"
+    },
+    {
+      "caseKey": "jeonju-lee-in-jwa-rebellion-1728",
+      "title": "상여 속에 숨겨진 무기로 청주성을 무너뜨린 1728년의 거대한 반란",
+      "premise": "영조 4년에 소론 강경파와 남인 일부가 경종의 죽음에 대한 의혹을 제기하며 대규모 무장 반란을 일으켰다.",
+      "at": "2026-12-01",
+      "hashtags": [
+        "역사속미스터리",
+        "실화",
+        "조선왕조실록",
+        "이인좌의난",
+        "한국사",
+        "미해결기록",
+        "역사기록",
+        "궁중미스터리"
+      ],
+      "angle": "'설명되지 않는 죽음'",
+      "format": "short",
+      "videoId": "5X0rKo3apEU",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%9D%B4%EC%9D%B8%EC%A2%8C%EC%9D%98_%EB%82%9C",
+      "visual": "animal",
+      "titleTest": "twist"
+    },
+    {
+      "caseKey": "ss-meredith-victory-1950",
+      "title": "14000명을 태운 화물선이 거제도에 도착한 기적",
+      "premise": "전쟁의 폐허 속에서 선장이 내린 결단이 수많은 생명을 구했어요.",
+      "at": "2026-12-02",
+      "hashtags": [
+        "메러디스빅토리호",
+        "흥남철수작전",
+        "레너드라루",
+        "거제도",
+        "한국전쟁",
+        "기적의배",
+        "역사다큐",
+        "실화"
+      ],
+      "format": "longform",
+      "videoId": "UnuDBYf2TMU",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/SS_%EB%A9%94%EB%9F%AC%EB%94%94%EC%8A%A4_%EB%B9%85%ED%86%A0%EB%A6%AC",
+      "mode": "single",
+      "sourceShort": "784z-s_7vxc"
     }
   ]
 }
