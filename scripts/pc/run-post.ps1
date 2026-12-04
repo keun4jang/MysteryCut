@@ -66,7 +66,8 @@ try {
   $env:GITHUB_REPOSITORY = 'keun4jang/MysteryCut'
   $env:GITHUB_TOKEN = (gh auth token 2>$null)   # 인스타 업로드용 임시 공개 호스팅(GitHub 릴리스)
   if (-not $env:YT_PRIVACY) { $env:YT_PRIVACY = 'public' }
-  if ($Kind -eq 'reel' -and $env:MC_ANIMAL -eq '1') { $env:ANIMAL_ART = '1' }   # 11/13~12/4 시험: 정기 게시는 동물 그림 켬
+  # 12/4 판정: 동물 그림 시험 종료(끔) — 동물 그림 쇼츠 11편 조회 중앙값 311회 vs 직전 사진 쇼츠 18편 855회. 다시 켜려면 아래 줄의 주석(#)을 지운다
+  # if ($Kind -eq 'reel') { $env:ANIMAL_ART = '1' }
 
   $extra = @()
   if ($DryRun) { $extra += '--no-publish' }
