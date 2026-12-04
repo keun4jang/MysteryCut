@@ -17,7 +17,7 @@ import { getYoutubeAccessToken } from "../src/assistants/youtubePublisher.js";
 import { BANNED_TITLE_RE } from "../src/lib/titleGuard.js";
 import { isLegacyVideo } from "./legacyGuard.mjs";
 
-type HistoryPost = { caseKey: string; title: string; at: string; format?: string; mode?: string; videoId?: string; visual?: string; titleTest?: string };
+type HistoryPost = { caseKey: string; title: string; at: string; format?: string; mode?: string; videoId?: string; visual?: string; titleTest?: string; captionTest?: string };
 
 const token = await getYoutubeAccessToken();
 const H = { Authorization: `Bearer ${token}` };
@@ -213,6 +213,25 @@ say(
   say("\n## ⑥ 쇼츠 제목·첫 3초 시험 (한 줄 반전형 vs 기존, 게시 3일 지난 쇼츠 조회수 중앙값)");
   say(`- 한 줄 반전 ${t.length}편: ${median(t).toLocaleString("ko-KR")}회 / 기존 ${c.length}편: ${median(c).toLocaleString("ko-KR")}회`);
   if (t.length < 5 || c.length < 5) say("- 판정 보류: 양쪽 5편씩 쌓이면 비교");
+}
+
+// ── ⑦ 쇼츠 '영어 자막 빼고 한글 크게' 시험(제목 시험 다음 10편) ──
+{
+  const done = hist.filter((p) => p.format === "short" && p.videoId && p.captionTest && Date.now() - Date.parse(p.at) >= 3 * 86400000);
+  if (done.length) {
+    const ids = done.map((p) => p.videoId!);
+    const views = new Map<string, number>();
+    const j = await api<{ items?: Array<{ id: string; statistics: { viewCount?: string } }> }>(
+      `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${ids.slice(0, 50).join(",")}`,
+    );
+    for (const v of j?.items ?? []) views.set(v.id, Number(v.statistics.viewCount ?? 0));
+    const arm = (a: string) => done.filter((p) => p.captionTest === a).map((p) => views.get(p.videoId!) ?? 0);
+    const [n, c] = [arm("noEn"), arm("control")];
+    say("
+## ⑦ 쇼츠 자막 시험 (영어 빼고 한글 크게 vs 기존, 게시 3일 지난 쇼츠 조회수 중앙값)");
+    say(`- 영어 뺌 ${n.length}편: ${median(n).toLocaleString("ko-KR")}회 / 기존 ${c.length}편: ${median(c).toLocaleString("ko-KR")}회`);
+    if (n.length < 5 || c.length < 5) say("- 판정 보류: 양쪽 5편씩 쌓이면 비교");
+  }
 }
 
 // ── ④ 신청 가능 여부 ──

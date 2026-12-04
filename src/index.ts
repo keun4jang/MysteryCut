@@ -18,7 +18,7 @@ import {
   isDuplicate,
   appendPost,
 } from "./assistants/history.js";
-import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
+import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, captionTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
 import { verifyFacts, type FactItem } from "./lib/factcheck.js";
 import { reviewDesign } from "./assistants/artDirector.js";
 import { deriveGrade, gradeColors } from "./lib/grade.js";
@@ -53,6 +53,8 @@ async function main() {
     pack.titleStyle = TWIST_TITLE_STYLE;
     pack.hookStyle = TWIST_HOOK_STYLE;
   }
+  const captionTest = captionTestArm(history.posts);
+  if (captionTest) console.log(`   🧪 자막 시험: ${captionTest === "noEn" ? "영어 빼고 한글 크게" : "기존(한글+영어)"}`);
   if (titleTest) console.log(`   🧪 제목 시험: ${titleTest === "twist" ? "한 줄 반전형" : "기존 방식"}`);
   console.log(
     `🎲 버라이어티: 보이스=${pack.voice.label} | 자막=${pack.theme.boxStyle} | 줌=${pack.theme.kenburns} | 긴장색=${pack.theme.colors.tension}`,
@@ -257,7 +259,8 @@ async function main() {
 
   const inputProps: ReelInputProps = {
     title: idea.title,
-    segments,
+    // 자막 시험: 화면에서만 영어 자막을 뺀다(유튜브 영어 자막 트랙·설명은 그대로)
+    segments: captionTest === "noEn" ? segments.map((s) => ({ ...s, textEn: "" })) : segments,
     moodKeywords: idea.moodKeywords,
     bgmSrc: await findBgm(grade.genre === "warm"),
     theme: pack.theme,
@@ -331,6 +334,7 @@ async function main() {
         sourceUrl: sources[0]?.url,
         visual,
         titleTest,
+        captionTest,
       });
 
     // 썸네일 카드를 저장소 thumbnails/ 폴더에 보관 — 유튜브가 쇼츠 썸네일

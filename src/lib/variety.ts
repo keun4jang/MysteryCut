@@ -131,6 +131,18 @@ export function titleTestArm(posts: Array<{ at: string; format?: string }>): "tw
   return n % 4 === 0 || n % 4 === 3 ? "twist" : "control";
 }
 
+/**
+ * 쇼츠 '영어 자막 빼고 한글 크게' 시험(12/4 사장님 승인, 제목 시험 10편이 끝난 다음 10편).
+ * 시청자의 97%가 45세 이상·한국 77%(12/2~3 실측)라 글자를 줄이고 키우는 쪽이 나은지 본다. 미국 시청 11%가 줄 수 있어 시험으로 확인.
+ * A-B-B-A 배정(미스터리·감동 편이 양쪽에 고르게). 결과는 주간 리포트 ⑦.
+ */
+export const CAPTION_TEST_SIZE = 10;
+export function captionTestArm(posts: Array<{ at: string; format?: string }>): "noEn" | "control" | undefined {
+  const n = posts.filter((p) => p.format === "short" && p.at >= SHORTS_SERIES_START).length - TITLE_TEST_SIZE;
+  if (n < 0 || n >= CAPTION_TEST_SIZE) return undefined;
+  return n % 4 === 0 || n % 4 === 3 ? "noEn" : "control";
+}
+
 /** 인스타 캡션 꼬리말 — 시리즈 번호와 팔로우 이유(다음 편이 언제 오는지) */
 export function instagramSeriesFooter(posts: Array<{ at: string; format?: string }>, warm: boolean): string {
   const no = posts.filter((p) => p.format === "short" && p.at >= SHORTS_SERIES_START).length + 1;
