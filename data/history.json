@@ -4567,6 +4567,91 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Murder_of_Betsy_Aardsma",
       "visual": "photo",
       "titleTest": "control"
+    },
+    {
+      "caseKey": "beale-ciphers-1885",
+      "title": "1867년 발간된 팜플렛 속 비밀 암호문, 과연 보물의 위치를 숨기고 있는가｜미제사건 기록",
+      "premise": "19세기 미국에서 발견된 세 장의 암호문 중 단 한 장만 해독되었으며, 그 속에는 엄청난 양의 금은보화가 묻혀 있는 위치가 숨겨져 있다고 합니다. 하지만 나머지 암호문은 여전히 풀리지 않아 수많은 암호 해독가들을 좌절시키고 있습니다.",
+      "at": "2026-12-05",
+      "hashtags": [
+        "Beale ciphers",
+        "빌 암호문",
+        "미제사건",
+        "미스터리",
+        "보물찾기",
+        "1867년",
+        "미국 역사"
+      ],
+      "format": "longform",
+      "videoId": "mQ4r0Remszc",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Beale_ciphers",
+      "mode": "compilation",
+      "theme": "codes-artifacts"
+    },
+    {
+      "caseKey": "dagapeyeff-cipher-1939",
+      "title": "1939년 출간된 입문서 마지막 장에 실린 395자 암호는 왜 80년이 넘도록 풀리지 않았나｜미제사건 기록",
+      "premise": "1939년 영국의 암호 전문가가 일반인을 위한 입문서 마지막 장에 독자 도전용으로 실어둔 395자의 암호문이 80년이 지난 지금까지 풀리지 않고 있다. 전 세계 암호학자들의 해독 시도가 실패로 끝나자 정답을 요구받았으나, 정작 저자는 암호화 방식을 적어둔 종이를 잃어버려 자신도 풀 수 없다고 고백했다.",
+      "at": "2026-12-05",
+      "hashtags": [
+        "D'Agapeyeff cipher",
+        "다가페예프 암호",
+        "미제 암호",
+        "암호학",
+        "Codes and Ciphers",
+        "미제사건",
+        "역사 기록",
+        "세계 미스터리"
+      ],
+      "format": "longform",
+      "videoId": "mQ4r0Remszc",
+      "sourceUrl": "https://en.wikipedia.org/wiki/D'Agapeyeff_cipher",
+      "mode": "compilation",
+      "theme": "codes-artifacts"
+    },
+    {
+      "caseKey": "lake-winnipesaukee-mystery-stone-1872",
+      "title": "1872년 땅속에서 발굴된 기묘한 돌은 왜 현대 기술을 품었나｜미제사건 기록",
+      "premise": "1872년 미국 뉴햄프셔주 위니페소키 호숫가에서 땅속 깊이 묻혀 있던 정체불명의 달걀형 조각석이 발견되었다. 사람의 얼굴과 알 수 없는 천문 기호들이 정교하게 음각되어 있고 양 끝에는 정밀한 구멍이 관통되어 있었으나, 당시 원주민의 기술로는 제작이 불가능한 수준이었다. 150년이 지난 지금까지도 제작 연대와 목적, 제작자가 전혀 밝혀지지 않은 미스터리 유물로 남아 있다.",
+      "at": "2026-12-05",
+      "hashtags": [
+        "위니페소키 미스터리 스톤",
+        "Lake Winnipesaukee mystery stone",
+        "오파츠",
+        "OOPArt",
+        "고고학 미스터리",
+        "미제사건",
+        "미스터리 유물",
+        "세네카 래드",
+        "석영암",
+        "역사 미스터리"
+      ],
+      "format": "longform",
+      "videoId": "mQ4r0Remszc",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Lake_Winnipesaukee_mystery_stone",
+      "mode": "compilation",
+      "theme": "codes-artifacts"
+    },
+    {
+      "caseKey": "zodiac-killer-1968",
+      "title": "1960년대 조디악 킬러가 보낸 편지와 암호문｜미제사건 기록",
+      "premise": "1960년대 말 미국 샌프란시스코 일대를 공포에 몰아넣은 연쇄 살인마로, 경찰과 언론에 보낸 기괴한 암호문과 편지로 전 세계 미스터리 팬들을 매료시켰습니다. 수십 년이 지난 지금까지도 대부분의 암호가 풀렸음에도 범인의 진짜 정체는 밝혀지지 않았습니다.",
+      "at": "2026-12-05",
+      "hashtags": [
+        "조디악 킬러",
+        "Zodiac Killer",
+        "미제사건",
+        "암호문",
+        "샌프란시스코",
+        "아서 리 앨런",
+        "연쇄살인",
+        "범죄기록"
+      ],
+      "format": "longform",
+      "videoId": "mQ4r0Remszc",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%A1%B0%EB%94%94%EC%95%85_%ED%82%AC%EB%9F%AC",
+      "mode": "compilation",
+      "theme": "codes-artifacts"
     }
   ]
 }
