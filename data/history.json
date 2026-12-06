@@ -4652,6 +4652,28 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%A1%B0%EB%94%94%EC%95%85_%ED%82%AC%EB%9F%AC",
       "mode": "compilation",
       "theme": "codes-artifacts"
+    },
+    {
+      "caseKey": "leon-crane-1943",
+      "title": "알래스카 설원 속에서 84일 동안 살아남은 조종사",
+      "premise": "제2차 세계대전 당시 알래스카의 혹독한 야생에 홀로 남겨진 조종사가 스스로의 생존 기술과 원주민의 도움으로 극적으로 살아 돌아온 실화입니다.",
+      "at": "2026-12-06",
+      "hashtags": [
+        "감동실화",
+        "생존",
+        "알래스카",
+        "역사속미스터리",
+        "사건기록",
+        "세계미스터리",
+        "실화",
+        "역사기록"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "tYPAbSo81Mw",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Leon_Crane",
+      "visual": "photo",
+      "titleTest": "twist"
     }
   ]
 }
