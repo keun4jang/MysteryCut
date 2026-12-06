@@ -486,6 +486,8 @@ async function finishAndPublish(p: {
     centralQuestion: cases[0].script.centralQuestion,
     chapters: allChapters,
     thumbBgSrc,
+    // 12/6 사장님 결정: 썸네일에서 빨강을 뺀다(사진 밝게 + 흰·노랑 글자). 되돌리려면 환경변수 THUMB_STYLE=classic
+    ...(process.env.THUMB_STYLE === "classic" ? {} : { thumbStyle: "photoCalm" as const }),
     bgmSrc: await findBgm(),
     grade,
     // 1챕터 오프너 '기록 출처' 배지. 스타일 팩은 지정하지 않는다 — 렌더가 제목 해시로 고른다
