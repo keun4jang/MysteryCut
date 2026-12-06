@@ -39,6 +39,8 @@ npx tsx scripts/testSafetyGates.mts
 - `MysteryCut 쇼츠 게시` 화·목·토·일 16:50, `MysteryCut 롱폼 게시` 수·토 16:52 → `run-post.ps1 -Kind reel|longform`(17~23시 무작위 시각까지 기다렸다 게시, 22:30 이후면 건너뜀)
 - `MysteryCut 정기 점검` 월·수·금 09:41 → `run-maint.ps1`(유튜브 로그인 점검, 월요일엔 인스타 토큰 갱신 + 주간 리포트)
 - `MysteryCut 주간 점검 요약(Sonnet)` 월 10:15 → `run-weekly-check.ps1`(읽기만, 결과 `../logs/weekly-check.md`)
+- `MysteryCut 상태판` 1시간마다 → `status-board.ps1`(클로드 안 씀, 읽기만): 바탕 화면에 `미스터리컷 상태 (정상).txt` 또는 `미스터리컷 확인 필요.txt`(게시 실패·쇼츠 3일/롱폼 5일 넘게 없음)를 적어 둔다.
+- **클로드 결제가 끊긴 기간(12/6 사장님 지시)**: 게시·정기 점검은 클로드 없이 계속 돈다(PC 자동 로그인·절전 없음 확인). 멈추는 것은 주간 점검 요약(Sonnet)과 클로드가 손으로 하던 일(쇼츠 '관련 동영상' 지정, 시험 판정, 개선)뿐. 새 계정으로 돌아오면 이 PC에서 로그인 후 "미스터리컷 시작" — 전역 지침·메모리·훅은 PC에 있어 계정과 무관하다. 그때 밀린 일: 바탕 화면 상태 파일과 `last-status.txt` 로 빈 기간 점검, 그동안 올라간 수요일 롱폼의 시드 쇼츠에 관련 동영상 지정.
 - 결과 한 줄 기록: `../logs/last-status.txt`, 실행별 로그: `../logs/*.log`
 - 시험 제작(게시 안 함): `powershell -ExecutionPolicy Bypass -File scripts/pc/run-post.ps1 -Kind reel -DryRun -NoWait`
 - GitHub 로 되돌리려면: 작업 스케줄러 3개를 '사용 안 함'으로 바꾸고 `gh workflow enable post-reel.yml post-longform.yml ypp-report.yml check-youtube-auth.yml refresh-token.yml health-check.yml`. **둘 다 켜 두면 같은 날 두 번 게시된다.**
