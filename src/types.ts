@@ -321,6 +321,8 @@ export interface LongformInputProps {
   chapters: NarratedChapter[];
   /** 썸네일 배경 이미지 (public/ 상대경로). 없으면 1챕터 배경으로 폴백 */
   thumbBgSrc?: string;
+  /** 썸네일 시험판(12/6): photoRed=사진 밝게+빨강 유지, photoCalm=사진 밝게+빨강 없음. 없으면 기존 */
+  thumbStyle?: "photoRed" | "photoCalm";
   bgmSrc?: string;
   grade?: ReelGrade;
   /**

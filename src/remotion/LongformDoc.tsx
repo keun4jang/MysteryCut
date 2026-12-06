@@ -1097,8 +1097,11 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
   chapters,
   thumbBgSrc,
   grade,
+  thumbStyle,
 }) => {
   ensureFonts();
+  const photo = Boolean(thumbStyle);
+  const calm = thumbStyle === 'photoCalm';
   // 썸네일 전용 사진이 있으면 그것, 없으면 1챕터 배경으로 폴백
   const bgSrc = thumbBgSrc ?? chapters[0]?.bgSrc;
   const lines = (thumbTitle ?? "")
@@ -1124,7 +1127,7 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
   // 외곽선이 두꺼우면 글자가 뭉개져 '사건 요약 쇼츠'처럼 보인다. 5%면 사진 위에서
   // 읽히면서도 글자 형태가 살아 있다(160px 글자 → 8px).
   const strokeCss = (fontSize: number) =>
-    ({ WebkitTextStroke: `${Math.round(fontSize * 0.05)}px #000`, paintOrder: "stroke fill" }) as const;
+    ({ WebkitTextStroke: `${Math.round(fontSize * (photo ? 0.09 : 0.05))}px #000`, paintOrder: "stroke fill" }) as const;
   const last = lines.length - 1;
   // 마지막 줄이 짧을 때만 빨간 박스 — 길면 박스가 화면을 덮어 오히려 안 읽힌다
   const boxed = lines.length > 1 && lines[last].length <= THUMB_BOX_MAX;
@@ -1139,7 +1142,7 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
             height: "100%",
             objectFit: "cover",
             transform: "scale(1.06)",
-            filter: `${grade?.bgFilter ?? ""} brightness(0.92) saturate(0.95)`.trim(),
+            filter: photo ? "brightness(1.02) saturate(1.08)" : `${grade?.bgFilter ?? ""} brightness(0.92) saturate(0.95)`.trim(),
           }}
         />
       ) : (
@@ -1152,8 +1155,9 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
       {/* 글자가 놓이는 쪽만 눌러 노란 글자가 이기게 하고, 오른쪽 사물은 살린다 */}
       <AbsoluteFill
         style={{
-          background:
-            `linear-gradient(90deg, rgba(4,5,8,0.92) 0%, rgba(4,5,8,0.82) ${Math.max(20, textEndPct - 16)}%, rgba(4,5,8,0.08) ${Math.min(100, textEndPct + 12)}%)`,
+          background: photo
+            ? "linear-gradient(90deg, rgba(4,5,8,0.5) 0%, rgba(4,5,8,0.28) 55%, rgba(4,5,8,0) 100%)"
+            : `linear-gradient(90deg, rgba(4,5,8,0.92) 0%, rgba(4,5,8,0.82) ${Math.max(20, textEndPct - 16)}%, rgba(4,5,8,0.08) ${Math.min(100, textEndPct + 12)}%)`,
         }}
       />
       <div
@@ -1171,7 +1175,7 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
         }}
       >
         {lines.map((l, i) =>
-          boxed && i === last ? (
+          boxed && i === last && !calm ? (
             <div key={i} style={{ background: THUMB_RED, padding: `6px 28px ${Math.round(sizes[i] * 0.09)}px` }}>
               <span
                 style={{
@@ -1192,7 +1196,7 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
               key={i}
               style={{
                 ...strokeCss(sizes[i]),
-                color: i === last && lines.length > 1 ? "#fff" : THUMB_YELLOW,
+                color: calm ? (i === last && lines.length > 1 ? THUMB_YELLOW : "#fff") : i === last && lines.length > 1 ? "#fff" : THUMB_YELLOW,
                 fontFamily: FONT_FAMILY,
                 fontSize: sizes[i],
                 fontWeight: 800,
@@ -1211,7 +1215,7 @@ export const LongformThumb: React.FC<LongformInputProps> = ({
           position: "absolute",
           left: 64,
           top: 26,
-          background: THUMB_RED,
+          background: calm ? "rgba(0,0,0,0.72)" : THUMB_RED,
           color: "#fff",
           fontFamily: FONT_FAMILY,
           fontSize: 30,
