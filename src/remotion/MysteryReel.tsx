@@ -599,8 +599,23 @@ const ThumbnailCard: React.FC<{
     for (let i = 0; i < l.length; i++) if (l[i] === " " && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
     return [l.slice(0, at).trim(), l.slice(at + 1).trim()];
   };
+  // 12/7 주간 점검: 줄마다 따로 나누다 보니 '도서관 / 한복판에서 / 사라진 목소리',
+  // '영하의 / 알래스카 / 84일의 생존'처럼 한 낱말만 외톨이로 남는 3줄이 반복됐다.
+  // 제목 전체를 두 줄로 고르게 나눠 긴 줄이 9자 이하면 그 두 줄을 쓰고, 아니면 기존 방식.
+  const balanced2 = (t: string): string[] | null => {
+    const words = t.split(/\s+/).filter(Boolean);
+    if (words.length < 2) return null;
+    let best: string[] | null = null;
+    for (let k = 1; k < words.length; k++) {
+      const pair = [words.slice(0, k).join(" "), words.slice(k).join(" ")];
+      if (!best || Math.max(...pair.map((p) => p.length)) < Math.max(...best.map((p) => p.length))) best = pair;
+    }
+    return best && Math.max(...best.map((p) => p.length)) <= 9 ? best : null;
+  };
+  const whole = given.join(" ");
   const expanded = given.flatMap(splitMid);
-  const lines = expanded.length <= 4 ? expanded : given;
+  const two = expanded.length > 2 ? balanced2(whole) : null;
+  const lines = two ?? (expanded.length <= 4 ? expanded : given);
   const longest = Math.max(...lines.map((l) => l.length), 1);
   // 가장 긴 줄이 한 줄에 들어가는 크기(글자당 약 1em, 칸 폭 760px 기준), 84~160px
   const fontSize = Math.max(84, Math.min(160, Math.floor(760 / longest)));
