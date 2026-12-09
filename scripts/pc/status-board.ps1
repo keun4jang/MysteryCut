@@ -17,7 +17,7 @@ $now = Get-Date
 $problems = @()
 
 function LastOk([string]$kind) {
-  $hit = $lines | Where-Object { $_ -match "^\d{4}-\d\d-\d\d \d\d:\d\d $kind 성공" } | Select-Object -Last 1
+  $hit = $lines | Where-Object { $_ -match "^\d{4}-\d\d-\d\d \d\d:\d\d $kind(-single|-compilation)? 성공" } | Select-Object -Last 1
   if ($hit) { return [datetime]::ParseExact($hit.Substring(0, 16), 'yyyy-MM-dd HH:mm', $null) }
   return $null
 }

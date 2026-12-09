@@ -41,12 +41,18 @@ Set-Location $repo
 Say "시작: $tag (저장소 $repo)"
 if (-not (Test-Path (Join-Path $repo '.env'))) { Finish '실패 - .env 파일(비밀 키)이 없음' 2 }
 
-# 목요일 보충: 어제(수) 롱폼이 성공했으면 조용히 끝낸다(상태 기록 안 남김)
+# 목요일 보충: 어제(수)나 오늘 이미 롱폼이 성공했으면(손으로 -Mode single 로 올린 것 포함) 조용히 끝낸다(상태 기록 안 남김).
+# 손으로 올리는 중일 수도 있어 게시 줄(뮤텍스)을 잡은 뒤에 한 번 더 본다.
 $lfMode = $Mode
+function LongformDoneRecently {
+  if (-not (Test-Path $status)) { return $false }
+  $k = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+  $days = ($k.AddDays(-1).ToString('yyyy-MM-dd'), $k.ToString('yyyy-MM-dd')) -join '|'
+  return [bool](Select-String -Path $status -Encoding UTF8 -Pattern "^($days) \d\d:\d\d longform(-single|-compilation)? 성공" -Quiet)
+}
 if ($CatchUp) {
   $yday = $kst.AddDays(-1).ToString('yyyy-MM-dd')
-  $okY = (Test-Path $status) -and (Select-String -Path $status -Encoding UTF8 -Pattern "^$yday \d\d:\d\d longform 성공" -Quiet)
-  if ($okY) { Say "보충 불필요 - $yday 롱폼 정상 게시됨"; exit 0 }
+  if (LongformDoneRecently) { Say "보충 불필요 - 어제·오늘 롱폼이 이미 게시됨"; exit 0 }
   Say "어제($yday) 롱폼이 게시되지 않아 오늘 보충 게시합니다"
   $cfg = Join-Path $repo 'data\longformConfig.json'
   $lfMode = 'single'
@@ -74,6 +80,7 @@ if (-not $NoWait -and -not $DryRun) {
 $mutex = New-Object System.Threading.Mutex($false, 'Global\MysteryCutPublish')
 if (-not $mutex.WaitOne([TimeSpan]::FromHours(5))) { Finish '실패 - 다른 게시 작업이 5시간 넘게 끝나지 않음' 3 }
 try {
+  if ($CatchUp -and (LongformDoneRecently)) { Say "보충 불필요 - 기다리는 동안 롱폼이 게시됨"; exit 0 }
   # GitHub 의 코드·게시 이력을 먼저 받는다(이력은 GitHub 가 기준)
   git fetch -q origin 2>&1 | Out-Null
   if (-not (git status --porcelain)) { git pull -q --ff-only 2>&1 | Out-Null } else { Say '주의: 저장하지 않은 변경이 있어 pull 을 건너뜀' }
