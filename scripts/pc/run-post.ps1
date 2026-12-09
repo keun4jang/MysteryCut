@@ -7,7 +7,10 @@
 param(
   [Parameter(Mandatory = $true)][ValidateSet('reel', 'longform')][string]$Kind,
   [switch]$DryRun,   # 게시 없이 영상만 만든다
-  [switch]$NoWait    # 무작위 게시 시각을 기다리지 않고 바로 실행
+  [switch]$NoWait,   # 무작위 게시 시각을 기다리지 않고 바로 실행
+  # 롱폼 형식: auto(요일 기준) / single(단일 사건) / compilation(테마 몰아보기).
+  # 12/10: PC가 꺼져 빠진 수요일 롱폼을 다른 날 손으로 다시 올릴 때 -Mode single 로 쓴다.
+  [ValidateSet('auto', 'single', 'compilation')][string]$Mode = 'auto'
 )
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -19,6 +22,7 @@ $logDir = Join-Path (Split-Path $repo -Parent) 'logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $kst = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
 $tag = if ($DryRun) { "$Kind-dryrun" } else { $Kind }
+if ($Kind -eq 'longform' -and $Mode -ne 'auto') { $tag = "$tag-$Mode" }
 $log = Join-Path $logDir ("{0}-{1}.log" -f $kst.ToString('yyyyMMdd-HHmm'), $tag)
 $status = Join-Path $logDir 'last-status.txt'
 function Say([string]$m) {
@@ -76,7 +80,7 @@ try {
     cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   } else {
     Say 'npm run longform 시작'
-    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=auto --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=$Mode --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   }
   $code = $LASTEXITCODE
 
