@@ -10,7 +10,8 @@ param(
   [switch]$NoWait,   # 무작위 게시 시각을 기다리지 않고 바로 실행
   # 롱폼 형식: auto(요일 기준) / single(단일 사건) / compilation(테마 몰아보기).
   # 12/10: PC가 꺼져 빠진 수요일 롱폼을 다른 날 손으로 다시 올릴 때 -Mode single 로 쓴다.
-  [ValidateSet('auto', 'single', 'compilation')][string]$Mode = 'auto'
+  [ValidateSet('auto', 'single', 'compilation')][string]$Mode = 'auto',
+  [switch]$CatchUp   # (목요일 롱폼 보충) 어제 수요일 롱폼이 성공하지 못했을 때만 수요일 형식으로 게시(12/10: 12/9 업데이트 재시작으로 PC가 꺼져 롱폼을 놓침)
 )
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -39,6 +40,18 @@ function Finish([string]$result, [int]$code) {
 Set-Location $repo
 Say "시작: $tag (저장소 $repo)"
 if (-not (Test-Path (Join-Path $repo '.env'))) { Finish '실패 - .env 파일(비밀 키)이 없음' 2 }
+
+# 목요일 보충: 어제(수) 롱폼이 성공했으면 조용히 끝낸다(상태 기록 안 남김)
+$lfMode = $Mode
+if ($CatchUp) {
+  $yday = $kst.AddDays(-1).ToString('yyyy-MM-dd')
+  $okY = (Test-Path $status) -and (Select-String -Path $status -Encoding UTF8 -Pattern "^$yday \d\d:\d\d longform 성공" -Quiet)
+  if ($okY) { Say "보충 불필요 - $yday 롱폼 정상 게시됨"; exit 0 }
+  Say "어제($yday) 롱폼이 게시되지 않아 오늘 보충 게시합니다"
+  $cfg = Join-Path $repo 'data\longformConfig.json'
+  $lfMode = 'single'
+  if (Test-Path $cfg) { try { if ((Get-Content $cfg -Raw -Encoding UTF8 | ConvertFrom-Json).wedMode -eq 'compilation') { $lfMode = 'compilation' } } catch {} }
+}
 
 # ── 게시 시각 맞추기: 17:00~23:00 KST 사이 매번 다른 시각 ──────────────────────
 # 쇼츠 17:00~22:45 시작(토요일은 롱폼과 겹치지 않게 ~18:30), 롱폼 17:00~21:20(토요일 19:00~).
@@ -76,13 +89,24 @@ try {
   $extra = @()
   if ($DryRun) { $extra += '--no-publish' }
   if ($Kind -eq 'reel') {
-    Say 'npm run pipeline 시작'
-    cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    # 게시 전 단계(사건 선정·사실 검증)에서 멈춘 경우에만 다른 사건으로 한 번 더(12/8: 사실 검증 탈락으로 그날 쇼츠 없음).
+    # 업로드 뒤 실패는 다시 돌리면 두 번 게시될 수 있어 재시도하지 않는다.
+    for ($try = 1; $try -le 2; $try++) {
+      Say "npm run pipeline 시작 ($try 회차)"
+      $out = New-Object System.Collections.Generic.List[string]
+      cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | ForEach-Object { $_; $out.Add([string]$_); Add-Content -Path $log -Value $_ -Encoding UTF8 }
+      $code = $LASTEXITCODE
+      if ($code -eq 0) { break }
+      $prePublish = ($out -join "`n") -match '파이프라인 실패: Error: (원고 사실 검증 실패|10회 시도|사건 선정 10회|원고가 실제로 다룬 사건)'
+      $nowK = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+      if (-not $prePublish -or ($nowK.Hour * 60 + $nowK.Minute) -gt 22 * 60 -or $try -eq 2) { break }
+      Say '게시 전 단계에서 멈춤 - 다른 사건으로 다시 시도'
+    }
   } else {
-    Say 'npm run longform 시작'
-    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=$Mode --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    Say "npm run longform 시작 (mode=$lfMode)"
+    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=$lfMode --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    $code = $LASTEXITCODE
   }
-  $code = $LASTEXITCODE
 
   if (-not $DryRun) {
     # 게시 이력·썸네일을 GitHub 에 저장(실패해도 게시는 이미 끝난 뒤일 수 있으므로 항상 시도)

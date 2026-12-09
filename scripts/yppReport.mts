@@ -227,8 +227,7 @@ say(
     for (const v of j?.items ?? []) views.set(v.id, Number(v.statistics.viewCount ?? 0));
     const arm = (a: string) => done.filter((p) => p.captionTest === a).map((p) => views.get(p.videoId!) ?? 0);
     const [n, c] = [arm("noEn"), arm("control")];
-    say("
-## ⑦ 쇼츠 자막 시험 (영어 빼고 한글 크게 vs 기존, 게시 3일 지난 쇼츠 조회수 중앙값)");
+    say("\n## ⑦ 쇼츠 자막 시험 (영어 빼고 한글 크게 vs 기존, 게시 3일 지난 쇼츠 조회수 중앙값)");
     say(`- 영어 뺌 ${n.length}편: ${median(n).toLocaleString("ko-KR")}회 / 기존 ${c.length}편: ${median(c).toLocaleString("ko-KR")}회`);
     if (n.length < 5 || c.length < 5) say("- 판정 보류: 양쪽 5편씩 쌓이면 비교");
   }
