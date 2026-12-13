@@ -4806,6 +4806,30 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/2003%EB%85%84_%EC%95%99%EA%B3%A8%EB%9D%BC_%EB%B3%B4%EC%9E%89_727%EA%B8%B0_%EC%8B%A4%EC%A2%85_%EC%82%AC%EA%B1%B4",
       "mode": "compilation",
       "theme": "lost-at-sea-sky"
+    },
+    {
+      "caseKey": "an-jung-geun-1909",
+      "title": "하얼빈의 총성, 영원히 타오른 의로운 불꽃",
+      "premise": "1909년 침략의 원흉을 단죄하고 법정과 형장에서도 당당히 평화를 외친 영웅의 감동 실화",
+      "at": "2026-12-13",
+      "hashtags": [
+        "감동실화",
+        "하얼빈의거",
+        "대한독립만세",
+        "역사속의인",
+        "동양평화론",
+        "뤼순감옥",
+        "역사기록",
+        "한국근현대사",
+        "감동스토리",
+        "의로운선택"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "EVMr5Ld3pvI",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%95%88%EC%A4%91%EA%B7%BC",
+      "visual": "photo",
+      "titleTest": "control"
     }
   ]
 }
