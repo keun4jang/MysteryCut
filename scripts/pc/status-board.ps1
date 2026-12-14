@@ -52,7 +52,7 @@ $body += '최근 실행 기록:'
 $body += $lines | Select-Object -Last 12 | ForEach-Object { "  $_" }
 $body += ''
 $body += '참고: 게시는 이 PC의 작업 스케줄러가 하며 클로드 결제와 상관없이 계속 돕니다.'
-$body += '      매주 월요일 "주간 점검 요약(weekly-check)"만 클로드를 쓰므로, 결제가 끊긴 동안에는 그 줄만 실패로 나옵니다(게시와 무관).'
+$body += '      매달 첫째 월요일 "점검 요약(weekly-check)"만 클로드를 쓰므로, 결제가 끊긴 동안에는 그 줄만 실패로 나옵니다(게시와 무관).'
 $body += '      자세한 기록: ' + $logDir
 
 if ($problems.Count) {
