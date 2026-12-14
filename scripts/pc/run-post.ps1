@@ -81,6 +81,12 @@ $mutex = New-Object System.Threading.Mutex($false, 'Global\MysteryCutPublish')
 if (-not $mutex.WaitOne([TimeSpan]::FromHours(5))) { Finish '실패 - 다른 게시 작업이 5시간 넘게 끝나지 않음' 3 }
 try {
   if ($CatchUp -and (LongformDoneRecently)) { Say "보충 불필요 - 기다리는 동안 롱폼이 게시됨"; exit 0 }
+  # 앞 게시 작업을 기다리느라 늦어졌으면 23시를 넘겨 올라가지 않게 건너뛴다(12/12: 롱폼이 앞 작업 뒤에 21:46 시작해 23:20 게시)
+  if (-not $NoWait -and -not $DryRun) {
+    $k2 = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+    $limit = if ($Kind -eq 'longform') { 21 * 60 + 20 } else { 22 * 60 }
+    if ($k2.Hour * 60 + $k2.Minute -gt $limit) { Finish ("건너뜀 - 앞 게시 작업을 기다리다 {0:HH:mm} 이 되어 23시 안에 못 끝냄" -f $k2) 0 }
+  }
   # GitHub 의 코드·게시 이력을 먼저 받는다(이력은 GitHub 가 기준)
   git fetch -q origin 2>&1 | Out-Null
   if (-not (git status --porcelain)) { git pull -q --ff-only 2>&1 | Out-Null } else { Say '주의: 저장하지 않은 변경이 있어 pull 을 건너뜀' }
