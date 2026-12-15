@@ -50,6 +50,14 @@ function LongformDoneRecently {
   $days = ($k.AddDays(-1).ToString('yyyy-MM-dd'), $k.ToString('yyyy-MM-dd')) -join '|'
   return [bool](Select-String -Path $status -Encoding UTF8 -Pattern "^($days) \d\d:\d\d longform(-single|-compilation)? 성공" -Quiet)
 }
+# 예약 실행(자동)은 오늘 같은 종류가 이미 성공했으면 조용히 끝낸다 — 재부팅 뒤 '부팅 복구'·밀린 예약이 겹쳐 떠도 두 번 올라가지 않게(12/16)
+function DoneToday {
+  if (-not (Test-Path $status)) { return $false }
+  $k = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+  return [bool](Select-String -Path $status -Encoding UTF8 -Pattern "^$($k.ToString('yyyy-MM-dd')) \d\d:\d\d $Kind(-single|-compilation)? 성공" -Quiet)
+}
+$auto = -not $NoWait -and -not $DryRun -and -not $CatchUp
+if ($auto -and (DoneToday)) { Say "건너뜀 - 오늘 $Kind 는 이미 게시됨"; exit 0 }
 if ($CatchUp) {
   $yday = $kst.AddDays(-1).ToString('yyyy-MM-dd')
   if (LongformDoneRecently) { Say "보충 불필요 - 어제·오늘 롱폼이 이미 게시됨"; exit 0 }
@@ -81,6 +89,7 @@ $mutex = New-Object System.Threading.Mutex($false, 'Global\MysteryCutPublish')
 if (-not $mutex.WaitOne([TimeSpan]::FromHours(5))) { Finish '실패 - 다른 게시 작업이 5시간 넘게 끝나지 않음' 3 }
 try {
   if ($CatchUp -and (LongformDoneRecently)) { Say "보충 불필요 - 기다리는 동안 롱폼이 게시됨"; exit 0 }
+  if ($auto -and (DoneToday)) { Say "건너뜀 - 기다리는 동안 오늘 $Kind 가 게시됨"; exit 0 }
   # 앞 게시 작업을 기다리느라 늦어졌으면 23시를 넘겨 올라가지 않게 건너뛴다(12/12: 롱폼이 앞 작업 뒤에 21:46 시작해 23:20 게시)
   if (-not $NoWait -and -not $DryRun) {
     $k2 = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')

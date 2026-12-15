@@ -41,6 +41,8 @@ npx tsx scripts/testSafetyGates.mts
 - `MysteryCut 주간 점검 요약(Sonnet)` **사용 안 함**(12/14 사장님 지시: 토큰 절약 — 다시 켜기 전 사장님 승인 필요) → `run-weekly-check.ps1`(읽기만, 결과 `../logs/weekly-check.md`)
 - `MysteryCut 상태판` 1시간마다 → `status-board.ps1`(클로드 안 씀, 읽기만): 바탕 화면에 `미스터리컷 상태 (정상).txt` 또는 `미스터리컷 확인 필요.txt`(게시 실패·쇼츠 3일/롱폼 5일 넘게 없음)를 적어 둔다.
 - **클로드 결제가 끊긴 기간(12/6 사장님 지시)**: 게시·정기 점검은 클로드 없이 계속 돈다(PC 자동 로그인·절전 없음 확인). 멈추는 것은 주간 점검 요약(Sonnet)과 클로드가 손으로 하던 일(쇼츠 '관련 동영상' 지정, 시험 판정, 개선)뿐. 새 계정으로 돌아오면 이 PC에서 로그인 후 "미스터리컷 시작" — 전역 지침·메모리·훅은 PC에 있어 계정과 무관하다. 그때 밀린 일: 바탕 화면 상태 파일과 `last-status.txt` 로 빈 기간 점검, 그동안 올라간 수요일 롱폼의 시드 쇼츠에 관련 동영상 지정.
+- `MysteryCut 롱폼 보충` 목 16:53 → `run-post.ps1 -Kind longform -CatchUp`(수요일 롱폼이 빠졌을 때만). `MysteryCut 부팅 복구` 로그온 3분 뒤 → `on-boot.ps1`(게시 시간 중 재부팅되면 오늘 게시를 다시 시작; 예약 실행은 오늘 같은 종류가 이미 성공했으면 알아서 빠짐).
+- **바탕 화면 '미스터리 컷' 프로그램**(12/16 사장님 지시, `scripts/pc/control-panel.ps1`, 클로드 안 씀): 자동 게시 켜기/끄기, 쇼츠·롱폼 따로 켜기와 요일 설정(작업 스케줄러 트리거를 바꿈), 지금 올리기(17~22시만), 기록 보기. 사장님이 여기서 바꾼 요일·켜짐 상태가 기준이다 — 클로드가 마음대로 되돌리지 않는다.
 - 결과 한 줄 기록: `../logs/last-status.txt`, 실행별 로그: `../logs/*.log`
 - 시험 제작(게시 안 함): `powershell -ExecutionPolicy Bypass -File scripts/pc/run-post.ps1 -Kind reel -DryRun -NoWait`
 - GitHub 로 되돌리려면: 작업 스케줄러 3개를 '사용 안 함'으로 바꾸고 `gh workflow enable post-reel.yml post-longform.yml ypp-report.yml check-youtube-auth.yml refresh-token.yml health-check.yml`. **둘 다 켜 두면 같은 날 두 번 게시된다.**

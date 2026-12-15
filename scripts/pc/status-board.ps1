@@ -24,13 +24,18 @@ function LastOk([string]$kind) {
 $reelOk = LastOk 'reel'
 $longOk = LastOk 'longform'
 # 쇼츠는 화·목·토·일(최대 2일 간격), 롱폼은 수·토(최대 4일 간격) — 여유를 하루 더 둔다
-if (-not $reelOk -or ($now - $reelOk).TotalDays -gt 3.5) { $problems += "쇼츠가 3일 넘게 올라가지 않았습니다(마지막 성공: $(if ($reelOk) { $reelOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
-if (-not $longOk -or ($now - $longOk).TotalDays -gt 5.5) { $problems += "롱폼이 5일 넘게 올라가지 않았습니다(마지막 성공: $(if ($longOk) { $longOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
+# 미스터리 컷 프로그램에서 꺼 둔 게시는 '안 올라감'으로 치지 않는다(12/16)
+$reelOn = (Get-ScheduledTask -TaskName 'MysteryCut 쇼츠 게시' -ErrorAction SilentlyContinue).State -notin @('Disabled', $null)
+$longOn = (Get-ScheduledTask -TaskName 'MysteryCut 롱폼 게시' -ErrorAction SilentlyContinue).State -notin @('Disabled', $null)
+$off = -not $reelOn -and -not $longOn
+if ($reelOn -and (-not $reelOk -or ($now - $reelOk).TotalDays -gt 3.5)) { $problems += "쇼츠가 3일 넘게 올라가지 않았습니다(마지막 성공: $(if ($reelOk) { $reelOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
+if ($longOn -and (-not $longOk -or ($now - $longOk).TotalDays -gt 5.5)) { $problems += "롱폼이 5일 넘게 올라가지 않았습니다(마지막 성공: $(if ($longOk) { $longOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
 # 가장 최근 게시·점검 실행이 실패였으면 알린다(주간 요약은 클로드가 없으면 실패하는 게 정상이라 뺀다)
 foreach ($kind in 'reel', 'longform', 'maint') {
   $last = $lines | Where-Object { $_ -match "^\d{4}-\d\d-\d\d \d\d:\d\d $kind " } | Select-Object -Last 1
   if ($last -and $last -match '실패') { $problems += "가장 최근 실행이 실패했습니다: $last" }
 }
+if ($off) { $problems = @() }
 
 $name = @{ reel = '쇼츠'; longform = '롱폼'; maint = '정기 점검' }
 $body = @()
@@ -44,8 +49,10 @@ if ($problems.Count) {
   $body += ' 1. PC가 켜져 있고 인터넷이 되는지 봅니다. 게시일(쇼츠 화·목·토·일, 롱폼 수·토) 17~23시에는 PC가 켜져 있어야 합니다.'
   $body += ' 2. 하루 이틀 뒤에도 이 파일이 남아 있으면, 클로드를 켜고 "미스터리컷 시작"이라고 말합니다(새 계정이어도 됩니다).'
   $body += ' 3. 클로드를 쓸 수 없는 기간이면 그대로 두어도 됩니다. 문제가 풀리면 다음 게시일에 다시 올라갑니다.'
+} elseif ($off) {
+  $body += '[꺼짐] 바탕 화면 "미스터리 컷" 프로그램에서 자동 게시를 꺼 두었습니다. 다시 올리려면 그 프로그램에서 [켜기]를 누릅니다.'
 } else {
-  $body += '[정상] 쇼츠와 롱폼이 예정대로 올라가고 있습니다.'
+  $body += '[정상] 켜 둔 게시가 예정대로 올라가고 있습니다.'
 }
 $body += ''
 $body += '최근 실행 기록:'
