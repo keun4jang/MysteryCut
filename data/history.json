@@ -4830,6 +4830,30 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%95%88%EC%A4%91%EA%B7%BC",
       "visual": "photo",
       "titleTest": "control"
+    },
+    {
+      "caseKey": "capitol-hill-mystery-soda-machine-1960s",
+      "title": "시애틀 길거리에 남겨진 음료수 자판기 기록",
+      "premise": "수십 년간 번화가 한복판에서 단종된 음료를 쏟아내며 관리되던 자판기가 흔적도 없이 사라진 실화 미스터리.",
+      "at": "2026-12-15",
+      "hashtags": [
+        "캐피톨힐자판기",
+        "시애틀미스터리",
+        "도심괴담",
+        "미스터리실화",
+        "도시전설",
+        "미제사건",
+        "역사기록",
+        "기이한실화",
+        "해외미스터리",
+        "자판기미스터리"
+      ],
+      "angle": "'그 시절 사건(1960~1990년대)'",
+      "format": "short",
+      "videoId": "tUKY4pHlBr0",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Capitol_Hill_mystery_soda_machine",
+      "visual": "photo",
+      "captionTest": "noEn"
     }
   ]
 }
