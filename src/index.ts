@@ -52,7 +52,7 @@ async function main() {
   if (titleTest === "twist") {
     pack.titleStyle = TWIST_TITLE_STYLE;
     pack.hookStyle = TWIST_HOOK_STYLE;
-   else if (!titleTest) {
+  } else if (!titleTest) {
     // 시험 끝(12/16 판정): 한 줄 반전 5편 중앙값 1,030회 vs 기존 303회, 인스타 분석도 '첫 3초에 이상한 점 먼저'.
     // 첫 문장은 늘 반전형으로, 제목은 4편 중 3편만 반전형(같은 틀 반복 = 대량생산 신호라 조금 섞는다).
     pack.hookStyle = TWIST_HOOK_STYLE;
