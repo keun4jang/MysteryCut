@@ -4854,6 +4854,27 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Capitol_Hill_mystery_soda_machine",
       "visual": "photo",
       "captionTest": "noEn"
+    },
+    {
+      "caseKey": "dancing-plague-of-strasbourg-1518",
+      "title": "스트라스부르 춤의 전염병, 수백 명이 쓰러진 기현상의 실체",
+      "premise": "1518년 7월, 프랑스 스트라스부르에서 한 여성이 거리로 나와 춤을 추기 시작한 뒤 한 달 만에 수백 명이 합류해 쉬지 않고 춤을 추다 사망하는 기현상이 발생했다. 시의회와 의사들이 원인을 찾지 못해 무대와 악사까지 동원했으나 탈진과 심장마비로 수십 명이 목숨을 잃었다. 맥각균 중독이나 집단 심인성 질환 등 다양한 가설이 제기되었지만 구체적인 원인은 500년이 지난 지금까지도 명확히 밝혀지지 않았다.",
+      "at": "2026-12-17",
+      "hashtags": [
+        "1518년 무도광",
+        "스트라스부르 춤의 전염병",
+        "Dancing plague of 1518",
+        "성 비투스의 춤",
+        "집단 심인성 질환",
+        "트로페아 부인",
+        "역사 미스터리",
+        "맥각 중독",
+        "중세 유럽 사건"
+      ],
+      "format": "longform",
+      "videoId": "VWcNctgvPMQ",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/1518%EB%85%84_%EC%B6%A4_%EC%A0%84%EC%97%BC%EB%B3%91",
+      "mode": "single"
     }
   ]
 }
