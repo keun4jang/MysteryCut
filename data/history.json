@@ -4875,6 +4875,30 @@
       "videoId": "VWcNctgvPMQ",
       "sourceUrl": "https://ko.wikipedia.org/wiki/1518%EB%85%84_%EC%B6%A4_%EC%A0%84%EC%97%BC%EB%B3%91",
       "mode": "single"
+    },
+    {
+      "caseKey": "hachiko-1935",
+      "title": "주인이 세상을 떠난 뒤에도 10년 동안 기차역을 지킨 개의 사연",
+      "premise": "주인의 갑작스러운 죽음 이후 10년 동안 매일 같은 시간에 시부야역에 나와 주인을 기다렸던 충견 하치코의 감동적인 실제 이야기.",
+      "at": "2026-12-17",
+      "hashtags": [
+        "하치코",
+        "충견하치코",
+        "감동실화",
+        "시부야역",
+        "아키타견",
+        "우에노교수",
+        "역사속의인",
+        "감동스토리",
+        "일본실화",
+        "충성심"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "XUFljityUDI",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%B6%A9%EA%B2%AC_%ED%95%98%EC%B9%98%EC%BD%94",
+      "visual": "photo",
+      "captionTest": "control"
     }
   ]
 }
