@@ -1,4 +1,5 @@
 import React from "react";
+import { findVote } from "../lib/vote.js";
 import {
   AbsoluteFill,
   Audio,
@@ -72,6 +73,7 @@ export const MysteryReel: React.FC<ReelInputProps> = ({
   // 세그먼트)과 정확히 맞춘다. 결말이 밝혀진 뒤부터만 뜨므로 본문 이탈을 유발하지 않는다.
   const totalFrames = totalDurationInFrames(segments, fps, Boolean(thumbTitle));
   const ctaStart = startFrames[Math.max(0, segments.length - 3)] ?? 0;
+  const vote = findVote(segments);
 
   // 장면(비주얼 챕터) 판별 — sceneIndex 가 없는 구버전 데이터는 컷=장면(디졸브 없음)
   const sceneOf = (i: number) => segments[i].sceneIndex ?? i;
@@ -156,6 +158,12 @@ export const MysteryReel: React.FC<ReelInputProps> = ({
       <Sequence from={ctaStart} durationInFrames={Math.max(1, totalFrames - ctaStart)}>
         <LongformCTA />
       </Sequence>
+      {/* 12/16 인스타 분석: 캡션 속 '1번/2번' 질문은 묻혀서 댓글 0개 → 대본의 번호 질문을 화면에 크게 띄운다 */}
+      {vote ? (
+        <Sequence from={startFrames[vote.start]} durationInFrames={Math.max(1, totalFrames - startFrames[vote.start])}>
+          <VoteCard options={vote.options} accent={t.colors.tension} />
+        </Sequence>
+      ) : null}
     </AbsoluteFill>
   );
 };
@@ -802,6 +810,60 @@ const LongformCTA: React.FC = () => {
         }}
       >
         🎬 더 깊은 사건 다큐는 프로필에서
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** 번호 투표 카드 — 자막(화면 중앙 아래)과 겹치지 않게 위쪽, 우측 버튼 열을 비운 폭 */
+const VoteCard: React.FC<{ options: string[]; accent: string }> = ({ options, accent }) => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const lift = interpolate(frame, [0, 12], [24, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 340 }}>
+      <div
+        style={{
+          opacity,
+          transform: `translateY(${lift}px)`,
+          width: "78%",
+          padding: "30px 40px 34px",
+          borderRadius: 18,
+          backgroundColor: "rgba(10,10,14,0.86)",
+          border: `3px solid ${accent}`,
+          boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
+          fontFamily: FONT_FAMILY,
+          color: "#fff",
+        }}
+      >
+        <div style={{ fontSize: 40, fontWeight: 800, color: accent, marginBottom: 18, textAlign: "center" }}>
+          여러분의 생각은?
+        </div>
+        {options.map((o, k) => (
+          <div key={k} style={{ display: "flex", alignItems: "center", gap: 22, margin: "12px 0" }}>
+            <div
+              style={{
+                flex: "0 0 auto",
+                width: 70,
+                height: 70,
+                borderRadius: 999,
+                backgroundColor: accent,
+                color: "#000",
+                fontSize: 44,
+                fontWeight: 900,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {k + 1}
+            </div>
+            <div style={{ fontSize: 50, fontWeight: 800, lineHeight: 1.2, wordBreak: "keep-all" }}>{o}</div>
+          </div>
+        ))}
+        <div style={{ fontSize: 36, fontWeight: 600, marginTop: 20, textAlign: "center", color: "rgba(255,255,255,0.9)" }}>
+          댓글에 숫자만 남겨 주세요
+        </div>
       </div>
     </AbsoluteFill>
   );
