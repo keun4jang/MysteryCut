@@ -4899,6 +4899,29 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%B6%A9%EA%B2%AC_%ED%95%98%EC%B9%98%EC%BD%94",
       "visual": "photo",
       "captionTest": "control"
+    },
+    {
+      "caseKey": "roopkund-skeleton-lake-1942",
+      "title": "히말라야 얼음 호수에서 발견된 유골의 비밀",
+      "premise": "1942년 인도 히말라야 깊은 오지의 얼음 호수에서 수백 구의 유골이 발견되며 시작된 미스터리.",
+      "at": "2026-12-19",
+      "hashtags": [
+        "루프쿤드호수",
+        "스켈레톤레이크",
+        "히말라야미스터리",
+        "고대유골",
+        "역사미스터리",
+        "미스터리실화",
+        "인도의문사",
+        "고고학미스터리",
+        "유전자분석"
+      ],
+      "angle": "'설명되지 않는 죽음'",
+      "format": "short",
+      "videoId": "LyDbxmA5b8A",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Roopkund",
+      "visual": "photo",
+      "captionTest": "control"
     }
   ]
 }
