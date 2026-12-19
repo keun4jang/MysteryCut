@@ -4922,6 +4922,72 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Roopkund",
       "visual": "photo",
       "captionTest": "control"
+    },
+    {
+      "caseKey": "plymouth-mail-robbery-1962",
+      "title": "1962년 우편 수송차에서 사라진 거액은 어디로 갔나｜미제사건 기록",
+      "premise": "1962년 미국 매사추세츠주에서 경찰로 위장한 강도단이 현금 150만 달러를 실은 연방 우편 수송차를 기습해 단 1발의 총격도 없이 거액을 털어 달아났습니다. 당시 기준 미국 역사상 최대 규모의 현금 강도 사건이었음에도 도난당한 돈의 행방과 범인들의 정체는 대부분 미스터리로 남았습니다.",
+      "at": "2026-12-19",
+      "hashtags": [
+        "플리머스 우편 수송차 강도 사건",
+        "Plymouth Mail robbery",
+        "미제사건",
+        "현금 강탈",
+        "FBI",
+        "1962년 사건",
+        "보스턴 연방준비은행",
+        "완전범죄",
+        "우편검열국",
+        "미국 범죄사"
+      ],
+      "format": "longform",
+      "videoId": "_a5xL-AT-vE",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Plymouth_Mail_robbery",
+      "mode": "compilation",
+      "theme": "great-heists"
+    },
+    {
+      "caseKey": "securitas-depot-robbery-2006",
+      "title": "2006년 영국 현금 창고 강도 사건, 5300만 파운드는 어디로 사라졌나｜미제사건 기록",
+      "premise": "2006년 영국 켄트주에서 발생한 세큐리타스 창고 강도 사건은 약 5,300만 파운드의 현금이 탈취된 영국 역사상 최대 규모의 현금 강도 사건이다. 범인들은 지점장의 가족을 인질로 잡고 협박하여 철통같은 보안을 뚫었으며, 치밀한 계획과 대담한 수법으로 전 세계를 경악케 했다.",
+      "at": "2026-12-19",
+      "hashtags": [
+        "시큐리타스 창고 강도 사건",
+        "Securitas depot robbery",
+        "영국 현금 강도",
+        "톤브리지",
+        "리 머레이",
+        "콜린 딕슨",
+        "미제사건 기록",
+        "범죄 다큐"
+      ],
+      "format": "longform",
+      "videoId": "_a5xL-AT-vE",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%8B%9C%ED%81%90%EB%A6%AC%ED%83%80%EC%8A%A4_%EC%B0%BD%EA%B3%A0_%EA%B0%95%EB%8F%84_%EC%82%AC%EA%B1%B4",
+      "mode": "compilation",
+      "theme": "great-heists"
+    },
+    {
+      "caseKey": "millennium-dome-raid-2000",
+      "title": "2000년 런던 밀레니엄 돔에서 벌어진 대담한 보석 강도 미수 사건의 전말｜미제사건 기록",
+      "premise": "2000년 영국 런던의 밀레니엄 돔에 전시된 세계 최대의 다이아몬드를 불도저를 몰고 난입해 훔치려 했던 대담한 범죄 조직의 계획이 경찰의 함정 수사로 단 몇 분 만에 저지된 사건이다. 치밀하게 준비된 세기의 범죄였으나 사전에 첩보를 입수한 스코틀랜드 야드의 완벽한 통제로 범인들이 현장에서 모두 체포되었다.",
+      "at": "2026-12-19",
+      "hashtags": [
+        "Millennium Dome raid",
+        "밀레니엄 돔",
+        "다이아몬드 강도",
+        "런던",
+        "스코틀랜드 야드",
+        "범죄",
+        "미수사건",
+        "영국",
+        "역사기록"
+      ],
+      "format": "longform",
+      "videoId": "_a5xL-AT-vE",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Millennium_Dome_raid",
+      "mode": "compilation",
+      "theme": "great-heists"
     }
   ]
 }
