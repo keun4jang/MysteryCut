@@ -4988,6 +4988,28 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Millennium_Dome_raid",
       "mode": "compilation",
       "theme": "great-heists"
+    },
+    {
+      "caseKey": "nicholas-winton-1938",
+      "title": "다락방 수첩에서 발견된 669명의 아이들",
+      "premise": "제2차 세계대전 직전, 나치의 위협 속에서 아이들을 구하기 위해 홀로 나선 영국의 증권맨 이야기.",
+      "at": "2026-12-20",
+      "hashtags": [
+        "감동실화",
+        "역사속의인",
+        "실화바탕",
+        "2차세계대전",
+        "기적",
+        "윈턴",
+        "인류애",
+        "감동스토리"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "MA7FrScbiOM",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Nicholas_Winton",
+      "visual": "photo",
+      "captionTest": "noEn"
     }
   ]
 }
