@@ -5010,6 +5010,29 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Nicholas_Winton",
       "visual": "photo",
       "captionTest": "noEn"
+    },
+    {
+      "caseKey": "manchu-language-endangerment",
+      "title": "대제국을 호령했던 만주족의 언어는 왜 10명만 남았을까",
+      "premise": "한때 광활한 대륙과 수억 인구를 통치했던 청나라의 공식 언어 만주어가 불과 몇백 년 만에 소멸 직전으로 내몰린 역사적 미스터리를 추적한다.",
+      "at": "2026-12-22",
+      "hashtags": [
+        "만주어",
+        "청나라역사",
+        "언어의운명",
+        "삼가자촌",
+        "역사이야기",
+        "동아시아역사",
+        "황제의언어",
+        "소멸위기언어",
+        "역사기록"
+      ],
+      "angle": "'기묘한 인물'",
+      "format": "short",
+      "videoId": "SXr3IfDPTQQ",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EB%A7%8C%EC%A3%BC%EC%96%B4",
+      "visual": "photo",
+      "captionTest": "noEn"
     }
   ]
 }
