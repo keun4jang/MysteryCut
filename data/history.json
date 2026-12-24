@@ -5033,6 +5033,29 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EB%A7%8C%EC%A3%BC%EC%96%B4",
       "visual": "photo",
       "captionTest": "noEn"
+    },
+    {
+      "caseKey": "hachiko-1935",
+      "title": "시부야역 앞에서 매일 주인을 기다렸던 충견 하치코의 10년",
+      "premise": "주인의 갑작스러운 죽음 이후 10년 동안 매일 같은 시간에 시부야역에 나와 주인을 기다렸던 충견 하치코의 감동적인 실제 이야기.",
+      "at": "2026-12-24",
+      "hashtags": [
+        "하치코",
+        "Hachiko",
+        "아키타견",
+        "시부야역",
+        "우에노히데사부로",
+        "충견",
+        "실화",
+        "일본역사",
+        "위키백과",
+        "다큐"
+      ],
+      "format": "longform",
+      "videoId": "G8TW2Hy4ksA",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%B6%A9%EA%B2%AC_%ED%95%98%EC%B9%98%EC%BD%94",
+      "mode": "single",
+      "sourceShort": "XUFljityUDI"
     }
   ]
 }
