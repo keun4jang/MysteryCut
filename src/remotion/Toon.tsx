@@ -88,11 +88,11 @@ interface Light {
   speck: string;
 }
 const LIGHTS: Record<ToonPlace, Light> = {
-  "rail-night": { key: "right", rim: "#a9c8ff", fog: "#5a6fb5", shadow: 0.42, shadowLen: 0.5, bloom: { x: 820, y: 330, r: 420, color: "#cfe0ff", par: 0.03 }, grade: ["rgba(10,16,60,0.34)", "rgba(20,10,40,0.10)"], speck: "#dfe9ff" },
-  "street-night": { key: "left", rim: "#ffcf8a", fog: "#4b4f86", shadow: 0.5, shadowLen: 0.7, bloom: { x: 250, y: 470, r: 380, color: "#ffd9a0", par: 0.4 }, grade: ["rgba(12,14,50,0.30)", "rgba(30,14,10,0.10)"], speck: "#ffe9c4" },
-  "farm-dusk": { key: "left", rim: "#ffb46a", fog: "#f2a070", shadow: 0.4, shadowLen: 1.6, bloom: { x: 230, y: 760, r: 520, color: "#ffc27a", par: 0.03 }, grade: ["rgba(60,20,70,0.22)", "rgba(255,140,60,0.10)"], speck: "#ffe0b0" },
+  "rail-night": { key: "right", rim: "#a9c8ff", fog: "#5a6fb5", shadow: 0.42, shadowLen: 0.5, bloom: { x: 820, y: 330, r: 420, color: "#cfe0ff", par: 0.03 }, grade: ["rgba(10,16,60,0.16)", "rgba(20,10,40,0.10)"], speck: "#dfe9ff" },
+  "street-night": { key: "left", rim: "#ffcf8a", fog: "#4b4f86", shadow: 0.5, shadowLen: 0.7, bloom: { x: 250, y: 470, r: 380, color: "#ffd9a0", par: 0.4 }, grade: ["rgba(12,14,50,0.14)", "rgba(30,14,10,0.10)"], speck: "#ffe9c4" },
+  "farm-dusk": { key: "left", rim: "#ffb46a", fog: "#f2a070", shadow: 0.4, shadowLen: 1.6, bloom: { x: 230, y: 760, r: 520, color: "#ffc27a", par: 0.03 }, grade: ["rgba(60,20,70,0.14)", "rgba(255,140,60,0.10)"], speck: "#ffe0b0" },
   "field-day": { key: "left", rim: "#fff6d0", fog: "#d9f1ff", shadow: 0.3, shadowLen: 0.4, bloom: { x: 220, y: 300, r: 460, color: "#fffbe0", par: 0.03 }, grade: ["rgba(40,90,160,0.08)", "rgba(255,240,200,0.06)"], speck: "#ffffff" },
-  room: { key: "left", rim: "#ffd98a", fog: "#3a4666", shadow: 0.45, shadowLen: 0.5, bloom: { x: 330, y: 520, r: 430, color: "#ffe2a0", par: 0.5 }, grade: ["rgba(10,14,40,0.30)", "rgba(40,20,0,0.08)"], speck: "#ffeec4" },
+  room: { key: "left", rim: "#ffd98a", fog: "#3a4666", shadow: 0.45, shadowLen: 0.5, bloom: { x: 330, y: 520, r: 430, color: "#ffe2a0", par: 0.5 }, grade: ["rgba(10,14,40,0.14)", "rgba(40,20,0,0.08)"], speck: "#ffeec4" },
   court: { key: "right", rim: "#ffe6b0", fog: "#8a6a4a", shadow: 0.38, shadowLen: 0.7, bloom: { x: 760, y: 500, r: 460, color: "#fff0c8", par: 0.4 }, grade: ["rgba(40,20,10,0.22)", "rgba(255,220,160,0.06)"], speck: "#fff2d0" },
 };
 
@@ -707,8 +707,8 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
       return g(
         <g>
           <ellipse cx={0} cy={4} rx={60} ry={12} fill="#000" opacity={0.45} filter="url(#tn-b3)" />
-          <Box3D x0={-13} y0={-640} x1={13} y1={0} k={0.25} vl={vl} fill="#6a6f8a" />
-          <Box3D x0={-52} y0={-800} x1={52} y1={-600} k={0.2} vl={vl} fill="#262633" rx={16}>
+          <Box3D x0={-13} y0={-640} x1={13} y1={0} k={0.02} vl={vl} fill="#6a6f8a" />
+          <Box3D x0={-52} y0={-800} x1={52} y1={-600} k={0.05} vl={vl} fill="#262633" rx={16}>
             <circle cx={0} cy={-748} r={32} fill="#ff3b30" opacity={0.6 + 0.4 * Math.sin(f / 5)} stroke={INK} strokeWidth={5} />
             <circle cx={-9} cy={-758} r={9} fill="#fff" opacity={0.5} />
             <circle cx={0} cy={-662} r={28} fill="#39424e" stroke={INK} strokeWidth={5} />
@@ -740,7 +740,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
           {Array.from({ length: 4 }, (_, i) => (
             <line key={i} x1={-452 + i * 18} y1={-472 - i * 52} x2={452 - i * 18} y2={-472 - i * 52} stroke={INK} strokeWidth={3} opacity={0.3} />
           ))}
-          <Box3D x0={210} y0={-790} x1={290} y1={-640} k={0.25} vl={vl} fill="#7a4a3a" />
+          <Box3D x0={210} y0={-790} x1={290} y1={-640} k={0.08} vl={vl} fill="#7a4a3a" />
           {[0, 1, 2, 3].map((i) => {
             const a = ((f + i * 22) % 88) / 88;
             return <circle key={i} cx={250 + a * 90 + Math.sin(a * 6 + i) * 20} cy={-810 - a * 330} r={26 + a * 60} fill="#fff" opacity={0.22 * (1 - a)} filter="url(#tn-b8)" />;
@@ -828,6 +828,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const travelling = (a.toX !== undefined || a.toZ !== undefined) && t < 1;
   const dir = a.toX !== undefined ? Math.sign(a.toX - a.x) || 1 : a.x > 0.5 ? -1 : 1;
   const R = ROLE[a.role];
+  const sleeve = a.role === "thief" ? "#22222e" : R.top;
   const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak" || a.pose === "carry";
   const moving = cyc && (travelling || (a.toX === undefined && a.toZ === undefined));
   const speed = a.pose === "run" ? 2.1 : a.pose === "sneak" ? 5.5 : 3.6;
@@ -872,14 +873,14 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
     bA = 1;
   }
   if (a.pose === "shock") {
-    hA = { x: 112, y: -222 + Math.sin(f * 1.3) * 4 };
-    hB = { x: -112, y: -222 - Math.sin(f * 1.3) * 4 };
+    hA = { x: 132, y: -196 + Math.sin(f * 1.3) * 4 };
+    hB = { x: -128, y: -200 - Math.sin(f * 1.3) * 4 };
     bA = 1;
     bB = -1;
   }
   if (a.pose === "cheer") {
-    hA = { x: 96, y: -246 + Math.sin(f / 4) * 14 };
-    hB = { x: -96, y: -246 - Math.sin(f / 4) * 14 };
+    hA = { x: 134, y: -214 + Math.sin(f / 4) * 14 };
+    hB = { x: -130, y: -216 - Math.sin(f / 4) * 14 };
     bA = 1;
     bB = -1;
   }
@@ -919,7 +920,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
             </g>
           ) : null}
           {/* 먼 쪽 팔 */}
-          <Limb p={[shB, armB[0], armB[1]]} w={26} color={R.top} far />
+          <Limb p={[shB, armB[0], armB[1]]} w={26} color={sleeve} far />
           <circle cx={armB[1].x} cy={armB[1].y} r={17} fill={tone(R.skin, -0.3)} {...line} strokeWidth={5} />
         </g>
         {/* 가까운 쪽 다리 */}
@@ -1089,7 +1090,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
               : null}
           </g>
           {/* 가까운 쪽 팔 */}
-          <Limb p={[shA, armA[0], armA[1]]} w={28} color={R.top === "#ecebe6" ? "#22222e" : R.top} />
+          <Limb p={[shA, armA[0], armA[1]]} w={28} color={sleeve} />
           <g transform={`translate(${armA[1].x},${armA[1].y})`}>
             <circle r={18} fill={R.skin} {...line} strokeWidth={5} />
             <circle r={18} fill={ball} />
@@ -1200,7 +1201,7 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
           <linearGradient id={`tn-grade-${spec.place}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={L.grade[0]} />
             <stop offset="0.5" stopColor={L.grade[1]} />
-            <stop offset="1" stopColor="rgba(0,0,0,0.5)" />
+            <stop offset="1" stopColor="rgba(0,0,0,0.28)" />
           </linearGradient>
         </defs>
         <rect width={W} height={H} fill={`url(#tn-grade-${spec.place})`} />
