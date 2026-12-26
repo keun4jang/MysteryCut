@@ -5078,6 +5078,73 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Great_Train_Robbery_(1963)",
       "visual": "photo",
       "captionTest": "control"
+    },
+    {
+      "caseKey": "disappearance-of-amy-lynn-bradley-1998",
+      "title": "1998년 크루즈에서 사라진 20대 여성의 기묘한 실종｜미제사건 기록",
+      "premise": "크루즈 여행 중 가족과 함께 잠자리에 들었던 20대 여성이 다음 날 아침 흔적도 없이 사라진 기묘한 사건이다. 수년이 지난 후 카리브해의 한 웹사이트나 휴양지 등에서 그녀를 목격했다는 제보와 사진이 잇따라 전해져 충격을 주었다.",
+      "at": "2026-12-26",
+      "hashtags": [
+        "Amy Lynn Bradley",
+        "에이미 브래들리",
+        "크루즈 실종",
+        "미제사건",
+        "카리브해",
+        "미국 실종",
+        "Rhapsody of the Seas",
+        "실종 사건",
+        "목격 제보",
+        "미스터리"
+      ],
+      "format": "longform",
+      "videoId": "m_Cmv0YhN5c",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Disappearance_of_Amy_Lynn_Bradley",
+      "mode": "compilation",
+      "theme": "vanished-people"
+    },
+    {
+      "caseKey": "disappearance-of-phoenix-coldon-2011",
+      "title": "2011년 차를 타고 집을 나선 여성은 왜 흔적도 없이 사라졌나｜미제사건 기록",
+      "premise": "2011년 미국 미주리주에서 차를 타고 집을 나선 23세 여성이 흔적도 없이 사라진 미스터리한 실종 사건이다. 이후 그녀의 차량이 시동이 켜진 채 버려져 있었고, 사건을 둘러싼 정황과 수많은 의문점이 남겨졌다.",
+      "at": "2026-12-26",
+      "hashtags": [
+        "Phoenix Coldon",
+        "피닉스 콜돈",
+        "미제사건",
+        "실종사건",
+        "미국실종",
+        "콜돈실종",
+        "미스터리",
+        "사건기록",
+        "실종미스터리"
+      ],
+      "format": "longform",
+      "videoId": "m_Cmv0YhN5c",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Disappearance_of_Phoenix_Coldon",
+      "mode": "compilation",
+      "theme": "vanished-people"
+    },
+    {
+      "caseKey": "sinking-of-ss-arctic-1854",
+      "title": "1854년 대서양 한가운데서 여객선은 왜 침몰했나｜역사 기록",
+      "premise": "1854년 대서양 한가운데서 증기선 SS 아틱 호가 다른 배와 충돌한 뒤 승무원들이 승객들을 버리고 먼저 탈출하면서 대규모 인명 피해를 낳은 해상 참사다. 이 사건을 계기로 해상 재난 시 여성과 어린이를 먼저 구조해야 한다는 원칙과 구명정 법 개정의 필요성이 대두되었다.",
+      "at": "2026-12-26",
+      "hashtags": [
+        "SS Arctic",
+        "SS Vesta",
+        "Collins Line",
+        "James Luce",
+        "Newfoundland",
+        "해상 재난",
+        "타이타닉 이전",
+        "역사 기록",
+        "대서양 침몰"
+      ],
+      "format": "longform",
+      "videoId": "m_Cmv0YhN5c",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Sinking_of_SS_Arctic",
+      "mode": "compilation",
+      "theme": "vanished-people"
     }
   ]
 }
