@@ -291,7 +291,7 @@ const SegmentView: React.FC<{
     <AbsoluteFill style={{ opacity: viewOpacity }}>
       {/* 배경: 스톡 영상(쇼츠) · 스톡 사진(켄번즈 + 장르 그레이드) · 그라디언트 폴백 */}
       {toon ? (
-        <ToonScene spec={toon} sceneOffset={sceneOffset} sceneFrames={(seg.toonSceneFrames as number | undefined) ?? slotFrames} />
+        <ToonScene spec={toon} sceneOffset={sceneOffset} sceneFrames={(seg as { toonSceneFrames?: number }).toonSceneFrames ?? slotFrames} />
       ) : useVideo ? (
         <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
           <Sequence from={-(sceneOffset % videoFrames)} layout="none">
@@ -381,8 +381,10 @@ const SegmentView: React.FC<{
       {/* 가독성 오버레이 — 전체는 옅게(사진 살림), 하단만 릴스 UI 대비로 진하게 */}
       <AbsoluteFill
         style={{
-          background:
-            "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.10) 30%, rgba(0,0,0,0.16) 55%, rgba(0,0,0,0.82) 100%)",
+          // 만화 장면은 색이 탁해지지 않게 아래쪽만 살짝 어둡힌다
+          background: toon
+            ? "linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.55) 100%)"
+            : "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.10) 30%, rgba(0,0,0,0.16) 55%, rgba(0,0,0,0.82) 100%)",
         }}
       />
       {/* 실제 자료 표시 + 출처(CC BY 저작자 표시) — 액자 바로 아래 */}
