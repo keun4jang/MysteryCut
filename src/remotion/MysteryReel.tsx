@@ -1,5 +1,6 @@
 import React from "react";
 import { findVote } from "../lib/vote.js";
+import { ToonScene, type ToonSpec } from "./Toon.js";
 import { pickPunches, splitCaption, splitToCount, chunkAt, type Punch } from "../lib/punch.js";
 import {
   AbsoluteFill,
@@ -206,6 +207,8 @@ const SegmentView: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const grade = theme.grade;
+  // 만화 장면(12/26 시험) — 있으면 사진·영상 대신 코드로 그린 만화를 깐다
+  const toon = (seg as { toon?: ToonSpec }).toon;
 
   // 켄번즈 방향: 테마에 따라 확대/축소/교차 + 장면 내 샷별 크롭 변주
   const v = SHOT_VARIANTS[(seg.shot ?? 0) % SHOT_VARIANTS.length];
@@ -287,7 +290,9 @@ const SegmentView: React.FC<{
   return (
     <AbsoluteFill style={{ opacity: viewOpacity }}>
       {/* 배경: 스톡 영상(쇼츠) · 스톡 사진(켄번즈 + 장르 그레이드) · 그라디언트 폴백 */}
-      {useVideo ? (
+      {toon ? (
+        <ToonScene spec={toon} sceneOffset={sceneOffset} sceneFrames={(seg.toonSceneFrames as number | undefined) ?? slotFrames} />
+      ) : useVideo ? (
         <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
           <Sequence from={-(sceneOffset % videoFrames)} layout="none">
             <Loop durationInFrames={videoFrames} layout="none">
@@ -418,7 +423,7 @@ const SegmentView: React.FC<{
       <AbsoluteFill
         style={{
           background:
-            "radial-gradient(ellipse 62% 30% at 50% 58%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 72%)",
+            toon ? "none" : "radial-gradient(ellipse 62% 30% at 50% 58%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 72%)",
         }}
       />
 
@@ -444,6 +449,7 @@ const SegmentView: React.FC<{
         accent={grade?.accent ?? theme.colors.tension}
         label={PANEL_LABELS[seg.emphasis]}
         motion={captionMotion}
+        low={!!toon}
       />
     </AbsoluteFill>
   );
@@ -466,7 +472,9 @@ const Caption: React.FC<{
   label: string;
   /** 등장/퇴장 모션 (상위에서 프레임 계산 완료) */
   motion: { opacity: number; transform: string };
-}> = ({ text, textEn, color, boxStyle, accent, label, motion }) => {
+  /** 만화 장면에서는 인물을 가리지 않게 자막을 아래로 내린다 */
+  low?: boolean;
+}> = ({ text, textEn, color, boxStyle, accent, label, motion, low }) => {
   const isPanel = boxStyle === "box";
   // 자막 배경 스타일 3종 (버라이어티 팩이 영상마다 선택 — 매트 패널이 기본 룩)
   const boxCss: React.CSSProperties =
@@ -515,7 +523,7 @@ const Caption: React.FC<{
         justifyContent: "center",
         alignItems: "center",
         padding: boxStyle === "bar" ? 0 : "0 70px",
-        transform: "translateY(70px)",
+        transform: `translateY(${low ? 420 : 70}px)`,
       }}
     >
       <div
