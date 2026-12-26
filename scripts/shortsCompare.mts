@@ -11,4 +11,5 @@ for (const p of hist) console.log(p.at.slice(5, 10), String(views.get(p.videoId)
 const old = hist.filter((p) => Date.now() - Date.parse(p.at) >= 3 * 86400000);
 const g = (f: (p: Record<string, string>) => boolean) => { const a = old.filter(f).map((p) => views.get(p.videoId) ?? 0); return `${a.length}편 중앙값 ${med(a)} (최소 ${Math.min(...a)}~최대 ${Math.max(...a)})`; };
 console.log("\n동물 그림:", g((p) => p.visual === "animal"), "\n사진·영상:", g((p) => p.visual !== "animal"));
+console.log("움직이는 만화(12/27~):", g((p) => p.visual === "toon"), "\n같은 기간 사진:", g((p) => p.visual === "photo" && p.at >= "2026-12-27"));
 console.log("한 줄 반전:", g((p) => p.titleTest === "twist"), "\n기존 제목:", g((p) => p.titleTest === "control"));
