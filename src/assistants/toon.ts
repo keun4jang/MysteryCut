@@ -1,5 +1,6 @@
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, OVERLAY_PROPS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
 /**
@@ -66,6 +67,7 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     throw new Error(`만화 설계가 ${byIndex.size}/${segments.length}컷만 채워짐`);
   }
   let applied = 0;
+  const voteStart = findVote(segments)?.start;
   let realKept = 0;
   let lastReal = -9;
   let prev: ToonSpec | undefined;
@@ -89,6 +91,8 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
       }
       delete seg.bgReal;
     }
+    // 투표 카드가 뜨는 구간에는 떠 있는 소품(물음표·서류 등)을 빼서 카드와 겹치지 않게
+    if (voteStart !== undefined && i >= voteStart) spec.props = (spec.props ?? []).filter((p) => !OVERLAY_PROPS.includes(p.kind));
     seg.toon = spec;
     applied++;
   });

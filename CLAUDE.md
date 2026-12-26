@@ -26,6 +26,7 @@ PC·GitHub 저장소를 최신으로 맞추고(없으면 GitHub 에서 받아 �
 - 쇼츠: `src/index.ts`(소재 선정·대본·게이트) → `.github/workflows/post-reel.yml` (화·목·토·일)
 - 롱폼: `src/longform.ts` → `post-longform.yml` (수 = 단일 사건 심층, 토 = 테마 몰아보기)
 - 화면: `src/remotion/*` (롱폼 스타일 팩 `stylePacks.ts`), 배경 사진 `src/assistants/broll.ts`, 동물 그림 `src/assistants/animalArt.ts`
+- 움직이는 만화 쇼츠(12/27~ 10편 시험, 만화·사진 반반): `src/assistants/toon.ts`(Gemini 가 문장마다 장면 설계) → `src/lib/toonSpec.ts`(고를 수 있는 목록) → `src/remotion/Toon.tsx`(코드로 그림, 그림 AI 안 씀). 미리보기 `npx tsx scripts/toonPreview.mts <폴더>`. 강제: 환경변수 `TOON=1`/`TOON=0`. 만화 편은 렌더가 길다(약 15~25분).
 - 안전 게이트 회귀 검사: `npx tsx scripts/testSafetyGates.mts` (네트워크 불필요)
 - 주간 리포트: `ypp-report.yml`(수익창출 조건 — 결과가 `data/reports/ypp-latest.md` 로 저장됨), `stats-report.yml`(조회·구조 점검)
 
