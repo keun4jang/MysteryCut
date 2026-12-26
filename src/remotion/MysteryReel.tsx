@@ -1,5 +1,6 @@
 import React from "react";
 import { findVote } from "../lib/vote.js";
+import { pickPunches, splitCaption, splitToCount, chunkAt, type Punch } from "../lib/punch.js";
 import {
   AbsoluteFill,
   Audio,
@@ -74,6 +75,8 @@ export const MysteryReel: React.FC<ReelInputProps> = ({
   const totalFrames = totalDurationInFrames(segments, fps, Boolean(thumbTitle));
   const ctaStart = startFrames[Math.max(0, segments.length - 3)] ?? 0;
   const vote = findVote(segments);
+  // 12/26: 숫자를 화면에 크게 박는다(영상당 최대 5번) — 투표 카드가 뜨는 구간은 뺀다
+  const punches = pickPunches(segments);
 
   // 장면(비주얼 챕터) 판별 — sceneIndex 가 없는 구버전 데이터는 컷=장면(디졸브 없음)
   const sceneOf = (i: number) => segments[i].sceneIndex ?? i;
@@ -141,6 +144,7 @@ export const MysteryReel: React.FC<ReelInputProps> = ({
               dissolveOut={tail > 0}
               impact={impactSet.has(i)}
               preImpact={impactSet.has(i + 1)}
+              punch={vote && i >= vote.start ? undefined : punches.get(i)}
             />
           </Sequence>
         );
@@ -196,7 +200,9 @@ const SegmentView: React.FC<{
   impact: boolean;
   /** 다음 컷이 반전 — 마지막 0.6초 화면을 조여 '숨을 죽인다' */
   preImpact: boolean;
-}> = ({ seg, index, slotFrames, sceneOffset, theme, dissolveIn, dissolveOut, impact, preImpact }) => {
+  /** 이 컷에서 화면에 크게 박을 숫자 */
+  punch?: Punch;
+}> = ({ seg, index, slotFrames, sceneOffset, theme, dissolveIn, dissolveOut, impact, preImpact, punch }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const grade = theme.grade;
@@ -254,11 +260,20 @@ const SegmentView: React.FC<{
         extrapolateRight: "clamp",
       })
     : 1;
+  // 12/26: 긴 자막은 구절 단위로 끊어 말하는 속도에 맞춰 바꿔 보여 준다(한 번에 2줄 안쪽 — 화면이 더 자주 바뀌고 글자가 덜 빽빽하다)
+  const speechFrames = Math.max(1, Math.round(seg.durationInSeconds * fps));
+  const chunks = splitCaption(seg.text);
+  const chunksEn = seg.textEn ? splitToCount(seg.textEn, chunks.map((c) => c.length)) : undefined;
+  const cur = chunkAt(chunks, frame, speechFrames);
+  // 조각이 바뀔 때 살짝 튀어나오게(첫 조각은 기존 등장 모션을 그대로 쓴다)
+  const pop = cur.index > 0 ? interpolate(cur.since, [0, 5], [0, 1], { extrapolateRight: "clamp", easing: easeOutSoft }) : 1;
   const captionMotion = {
-    opacity: enter * exit,
-    transform: impact
-      ? `scale(${(1.04 - 0.04 * enter).toFixed(4)})`
-      : `translateY(${((1 - enter) * 12).toFixed(2)}px) scale(${(0.992 + 0.008 * enter).toFixed(4)})`,
+    opacity: enter * exit * (0.35 + 0.65 * pop),
+    transform:
+      (impact
+        ? `scale(${(1.04 - 0.04 * enter).toFixed(4)})`
+        : `translateY(${((1 - enter) * 12).toFixed(2)}px) scale(${(0.992 + 0.008 * enter).toFixed(4)})`) +
+      ` translateY(${((1 - pop) * 10).toFixed(2)}px)`,
   };
 
   // 배경 영상(쇼츠 11/26~): 파일 끝을 넘겨 읽지 않게 2프레임 여유를 두고 반복
@@ -419,9 +434,11 @@ const SegmentView: React.FC<{
         />
       ) : null}
 
+      {punch ? <PunchSlam punch={punch} speechFrames={speechFrames} accent={grade?.accent ?? "#ffd400"} /> : null}
+
       <Caption
-        text={seg.text}
-        textEn={seg.textEn}
+        text={chunks[cur.index]}
+        textEn={chunksEn?.[cur.index]}
         color={theme.colors[seg.emphasis]}
         boxStyle={theme.boxStyle}
         accent={grade?.accent ?? theme.colors.tension}
@@ -864,6 +881,42 @@ const VoteCard: React.FC<{ options: string[]; accent: string }> = ({ options, ac
         <div style={{ fontSize: 36, fontWeight: 600, marginTop: 20, textAlign: "center", color: "rgba(255,255,255,0.9)" }}>
           댓글에 숫자만 남겨 주세요
         </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * 숫자 강조 — 말하는 순간에 굵은 숫자가 쾅 박힌다(크게 들어와 제자리로 줄어듦, 살짝 기울임).
+ * 사진 액자 아래쪽·자막 패널 위쪽 사이에 걸쳐 놓아 둘 다 가리지 않는다.
+ */
+const PunchSlam: React.FC<{ punch: Punch; speechFrames: number; accent: string }> = ({ punch, speechFrames }) => {
+  const frame = useCurrentFrame();
+  const start = Math.round(punch.at * speechFrames * 0.9);
+  const t = frame - start;
+  if (t < 0) return null;
+  const scale = interpolate(t, [0, 4, 9], [2.2, 0.94, 1], { extrapolateRight: "clamp" });
+  const opacity = interpolate(t, [0, 3], [0, 1], { extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "flex-end", padding: "560px 150px 0 0" }}>
+      <div
+        style={{
+          opacity,
+          transform: `scale(${scale.toFixed(4)}) rotate(-5deg)`,
+          transformOrigin: "70% 50%",
+          fontFamily: FONT_FAMILY,
+          fontSize: punch.label.length > 5 ? 150 : 190,
+          fontWeight: 900,
+          lineHeight: 1,
+          letterSpacing: "-4px",
+          color: "#ffd400",
+          WebkitTextStroke: "14px #0a0a0e",
+          paintOrder: "stroke fill",
+          filter: "drop-shadow(0 12px 0 rgba(0,0,0,0.55)) drop-shadow(0 0 40px rgba(0,0,0,0.6))",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {punch.label}
       </div>
     </AbsoluteFill>
   );
