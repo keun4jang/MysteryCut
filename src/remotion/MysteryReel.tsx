@@ -1,6 +1,6 @@
 import React from "react";
 import { findVote } from "../lib/vote.js";
-import { ToonScene, type ToonSpec } from "./Toon.js";
+import { ToonScene } from "./Toon.js";
 import { pickPunches, splitCaption, splitToCount, chunkAt, type Punch } from "../lib/punch.js";
 import {
   AbsoluteFill,
@@ -210,7 +210,7 @@ const SegmentView: React.FC<{
   const { fps } = useVideoConfig();
   const grade = theme.grade;
   // 만화 장면(12/26 시험) — 있으면 사진·영상 대신 코드로 그린 만화를 깐다
-  const toon = (seg as { toon?: ToonSpec }).toon;
+  const toon = seg.toon;
 
   // 켄번즈 방향: 테마에 따라 확대/축소/교차 + 장면 내 샷별 크롭 변주
   const v = SHOT_VARIANTS[(seg.shot ?? 0) % SHOT_VARIANTS.length];
@@ -293,7 +293,7 @@ const SegmentView: React.FC<{
     <AbsoluteFill style={{ opacity: viewOpacity }}>
       {/* 배경: 스톡 영상(쇼츠) · 스톡 사진(켄번즈 + 장르 그레이드) · 그라디언트 폴백 */}
       {toon ? (
-        <ToonScene spec={toon} sceneOffset={sceneOffset} sceneFrames={(seg as { toonSceneFrames?: number }).toonSceneFrames ?? slotFrames} />
+        <ToonScene spec={toon} sceneOffset={0} sceneFrames={slotFrames} />
       ) : useVideo ? (
         <AbsoluteFill style={{ overflow: "hidden", backgroundColor: "#000" }}>
           <Sequence from={-(sceneOffset % videoFrames)} layout="none">

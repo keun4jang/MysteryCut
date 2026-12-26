@@ -24,7 +24,7 @@ export interface HistoryPost {
   theme?: string;
   mode?: "single" | "compilation";
   /** 쇼츠 배경: 동물 캐릭터 그림을 썼는지(11/13~ 3주 비교 시험) */
-  visual?: "animal" | "photo";
+  visual?: "animal" | "photo" | "toon";
   /** 쇼츠 제목·첫 3초 시험 배정(11/24~ 10편) */
   titleTest?: "twist" | "control";
   /** 쇼츠 영어 자막 시험 배정(제목 시험 다음 10편) */

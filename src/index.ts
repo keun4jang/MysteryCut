@@ -9,6 +9,7 @@ import { narrate } from "./assistants/narrator.js";
 import { attachBroll } from "./assistants/broll.js";
 import { gatherRealMedia, placeRealMedia, withRealMediaCredits } from "./assistants/realMedia.js";
 import { attachAnimalArt } from "./assistants/animalArt.js";
+import { attachToon } from "./assistants/toon.js";
 import { renderReel } from "./render.js";
 import { publishReel } from "./assistants/publisher.js";
 import { publishYouTube } from "./assistants/youtubePublisher.js";
@@ -18,7 +19,7 @@ import {
   isDuplicate,
   appendPost,
 } from "./assistants/history.js";
-import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, captionTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
+import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, captionTestArm, toonTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
 import { verifyFacts, type FactItem } from "./lib/factcheck.js";
 import { reviewDesign } from "./assistants/artDirector.js";
 import { deriveGrade, gradeColors } from "./lib/grade.js";
@@ -252,13 +253,26 @@ async function main() {
   }
   // 11/13~ 3주 시험: 첫 장면·반전 장면만 동물 캐릭터 그림으로(무료 AI Horde). 기준 미달이면 사진 유지.
   // 실패해도 게시는 계속(사진 그대로). 이력에 visual 을 남겨 조회수를 비교한다(yppReport ⑤).
-  let visual: "animal" | "photo" = "photo";
+  let visual: "animal" | "photo" | "toon" = "photo";
   if (process.env.ANIMAL_ART === "1") {
     console.log("④-c 동물 캐릭터 그림(시험)...");
     try {
       if ((await attachAnimalArt(segments, idea)) > 0) visual = "animal";
     } catch (e) {
       console.warn(`   ⚠️ 동물 그림 단계 실패 — 사진으로 진행: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  // 12/27~ 움직이는 만화 시험(10편, 만화·사진 반반). TOON=1 이면 늘 만화, TOON=0 이면 늘 사진.
+  // 실패해도 게시는 계속(사진 그대로). 실제 자료 컷은 그대로 두고 나머지를 만화로 바꾼다.
+  const toonArm = process.env.TOON === "1" ? "toon" : process.env.TOON === "0" ? "photo" : toonTestArm(history.posts);
+  if (toonArm) console.log(`   🧪 만화 시험: ${toonArm === "toon" ? "움직이는 만화" : "사진(기존)"}`);
+  if (toonArm === "toon") {
+    console.log("④-d 움직이는 만화 장면 설계(Gemini)...");
+    try {
+      if ((await attachToon(segments, idea)) > 0) visual = "toon";
+    } catch (e) {
+      console.warn(`   ⚠️ 만화 설계 실패 — 사진으로 진행: ${e instanceof Error ? e.message : e}`);
     }
   }
 

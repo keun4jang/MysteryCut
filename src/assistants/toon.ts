@@ -1,0 +1,86 @@
+import { generateStructured } from "../lib/llm.js";
+import { ToonLlmSchema, sanitizeToon, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import type { NarratedSegment, StoryIdea } from "../types.js";
+
+/**
+ * 움직이는 만화 장면(12/27 사장님 지시: 사진 자료화면 대신 '3D 느낌의 2D 만화').
+ * 무료 Gemini 가 문장마다 "어디서·누가·무엇을 하는지"를 정해진 목록에서 고르고(ToonSpec),
+ * 렌더는 그 설계도를 코드로 그린다(src/remotion/Toon.tsx) — 그림 AI·그림 파일·Claude 를 쓰지 않는다.
+ *
+ * 실제 자료(bgReal)가 놓인 컷은 그대로 둔다(기록 사진이 신뢰를 준다).
+ * 실패하면 예외를 던진다 — 부르는 쪽이 잡아서 사진 방식으로 계속 간다.
+ */
+const SYSTEM = [
+  "You are the storyboard artist for a Korean true-story short video. For EVERY narration line you choose a simple cartoon shot from fixed lists. The renderer draws it with code, so you may only use the listed values.",
+  "",
+  `place — outdoor: ${TOON_OUTDOOR.join(", ")} / indoor: ${TOON_INDOOR.join(", ")}`,
+  "  rail-night: railway at night. street-night / city-day: city street with buildings. farm-dusk: countryside at sunset. field-day: open grass field by day.",
+  "  forest-night: dark woods. snow-mountain: snowy mountains. sea-day / sea-night: shore with the sea behind. desert-day: sand dunes.",
+  "  room: home interior at night. court: courtroom. office: office, police station, newsroom, laboratory, archive. hospital: hospital or clinic. prison: cell.",
+  `role: ${TOON_ROLES.join(", ")}`,
+  "  shadow = a dark faceless silhouette. Use shadow for any unknown person, any suspect, anyone not proven guilty by a court, and any person whose identity is the mystery.",
+  "  thief = masked burglar; ONLY for robbers/thieves the narration itself states as the established perpetrators of a theft or robbery.",
+  "  man / woman / elder / child / farmer / worker / sailor / pilot / soldier / doctor (also scientist) / police / detective (also investigator, reporter, researcher) / judge.",
+  `pose: ${TOON_POSES.join(", ")}  (walk, run, sneak need toX different from x; carry = carrying a sack; read = holding a paper; talk = explaining with a hand; think = hand on chin)`,
+  `face: ${TOON_FACES.join(", ")}`,
+  `props: ${TOON_PROPS.join(", ")}`,
+  "  magnifier, question, document, clock float over the picture (at most one of them per shot). question = a big question mark for unanswered questions. document = a paper record/letter/report. clock = time passing or a time/date.",
+  "  train, truck, car, plane, ship, boat can move with toX. ship, boat, lighthouse only at sea-day/sea-night. table, desk, safe, bed only indoors. footprints = tracks on the ground.",
+  "",
+  "Positions: x and toX are horizontal positions, 0 = left edge, 1 = right edge. A character entering starts at -0.2 or 1.2. A vehicle leaving ends at 1.6 or -0.6. Keep standing characters between 0.15 and 0.85 and at least 0.3 apart.",
+  "cam: right, left or push (slow move toward the subject; use push for the key moment of a line). Vary it between shots.",
+  "",
+  "Rules:",
+  "- One shot per narration line, same i as the line. Do not skip any line.",
+  "- 1 to 3 actors per shot, 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
+  "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
+  "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
+  "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
+  "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
+  "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
+  "- A closing line (thanks, like, follow): one friendly character in wave pose with happy face.",
+  "- Faces must fit the mood: scared or sad for frightening or tragic lines, happy only for clearly good news.",
+].join("\n");
+
+export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): Promise<number> {
+  const lines = segments.map((s, i) => `[${i}] (scene ${s.sceneIndex ?? i}, ${s.emphasis}) ${s.text}`).join("\n");
+  const res = await generateStructured({
+    schema: ToonLlmSchema,
+    system: SYSTEM,
+    user: `Case title: ${idea.title}\nHook: ${idea.hook}\n\nNarration lines:\n${lines}\n\nReturn one shot for each of the ${segments.length} lines (i = 0 … ${segments.length - 1}).`,
+    temperature: 0.6,
+    maxRetries: 2,
+  });
+  const byIndex = new Map<number, ToonSpec>();
+  for (const shot of res.shots) {
+    const i = Math.round(shot.i);
+    if (i < 0 || i >= segments.length || byIndex.has(i)) continue;
+    const spec = sanitizeToon(shot);
+    if (!spec.actors.length && !(spec.props ?? []).length) continue;
+    byIndex.set(i, spec);
+  }
+  // 절반도 못 채웠으면 설계가 실패한 것 — 사진으로 돌아가게 한다
+  if (byIndex.size < Math.ceil(segments.length * 0.6)) {
+    throw new Error(`만화 설계가 ${byIndex.size}/${segments.length}컷만 채워짐`);
+  }
+  let applied = 0;
+  let prev: ToonSpec | undefined;
+  const cams = ["right", "left", "push"] as const;
+  segments.forEach((seg, i) => {
+    let spec = byIndex.get(i);
+    if (!spec && prev) {
+      // 빠진 컷: 앞 컷의 장소에서 탐정이 생각하는 그림으로 메운다
+      spec = { place: prev.place, actors: [{ role: "detective", x: 0.3, pose: "think", face: "neutral" }], props: [{ kind: "question", x: 0.7 }] };
+    }
+    if (!spec) return;
+    // 카메라는 이웃 컷과 다르게
+    if (!spec.cam || spec.cam === prev?.cam) spec.cam = cams[(cams.indexOf(prev?.cam ?? "push") + 1) % 3];
+    prev = spec;
+    if (seg.bgReal) return; // 실제 자료 컷은 그대로
+    seg.toon = spec;
+    applied++;
+  });
+  const places = [...new Set([...byIndex.values()].map((s) => s.place))].join(", ");
+  console.log(`   🎞️  만화 ${applied}/${segments.length}컷 (장소: ${places})`);
+  return applied;
+}

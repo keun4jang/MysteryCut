@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VisualSchema, type VisualLoose } from "./lib/visual/schema.js";
+import type { ToonSpec } from "./lib/toonSpec.js";
 
 /** 1단계: 스토리 구상 어시스트 산출물 */
 export const StoryIdeaSchema = z.object({
@@ -101,6 +102,8 @@ export interface NarratedSegment {
   sceneIndex?: number;
   /** 장면 안에서 몇 번째 컷인지 (0부터) — 같은 사진의 크롭·줌 변주에 사용 */
   shot?: number;
+  /** 움직이는 만화 장면 설계(12/27~). 있으면 사진·영상 대신 코드로 그린 만화를 보여 준다(src/remotion/Toon.tsx) */
+  toon?: ToonSpec;
 }
 
 /** 장르 구분 — 색보정·강조색·썸네일 마커를 소재 성격에 맞춰 고정한다 */
