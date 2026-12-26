@@ -168,7 +168,7 @@ export const MysteryReel: React.FC<ReelInputProps> = ({
       {/* 12/16 인스타 분석: 캡션 속 '1번/2번' 질문은 묻혀서 댓글 0개 → 대본의 번호 질문을 화면에 크게 띄운다 */}
       {vote ? (
         <Sequence from={startFrames[vote.start]} durationInFrames={Math.max(1, totalFrames - startFrames[vote.start])}>
-          <VoteCard options={vote.options} accent={t.colors.tension} />
+          <VoteCard options={vote.options} accent={t.colors.tension} high={segments.some((s) => s.toon)} />
         </Sequence>
       ) : null}
     </AbsoluteFill>
@@ -845,12 +845,12 @@ const LongformCTA: React.FC = () => {
 };
 
 /** 번호 투표 카드 — 자막(화면 중앙 아래)과 겹치지 않게 위쪽, 우측 버튼 열을 비운 폭 */
-const VoteCard: React.FC<{ options: string[]; accent: string }> = ({ options, accent }) => {
+const VoteCard: React.FC<{ options: string[]; accent: string; high?: boolean }> = ({ options, accent, high }) => {
   const frame = useCurrentFrame();
   const opacity = interpolate(frame, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const lift = interpolate(frame, [0, 12], [24, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: 362 }}>
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: high ? 285 : 362 }}>
       <div
         style={{
           opacity,

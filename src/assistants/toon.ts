@@ -7,7 +7,7 @@ import type { NarratedSegment, StoryIdea } from "../types.js";
  * 무료 Gemini 가 문장마다 "어디서·누가·무엇을 하는지"를 정해진 목록에서 고르고(ToonSpec),
  * 렌더는 그 설계도를 코드로 그린다(src/remotion/Toon.tsx) — 그림 AI·그림 파일·Claude 를 쓰지 않는다.
  *
- * 실제 자료(bgReal)가 놓인 컷은 그대로 둔다(기록 사진이 신뢰를 준다).
+ * 실제 자료(bgReal)는 최대 3컷만 남긴다(기록 사진이 신뢰를 주지만, 많으면 만화가 아니게 된다).
  * 실패하면 예외를 던진다 — 부르는 쪽이 잡아서 사진 방식으로 계속 간다.
  */
 const SYSTEM = [
@@ -33,6 +33,7 @@ const SYSTEM = [
   "Rules:",
   "- One shot per narration line, same i as the line. Do not skip any line.",
   "- 1 to 3 actors per shot, 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
+  "- When a line involves two sides (robbers and staff, police and suspect, doctor and patient, a speaker and a listener), draw both. About half of the shots should have 2 or 3 actors.",
   "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
@@ -64,6 +65,8 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     throw new Error(`만화 설계가 ${byIndex.size}/${segments.length}컷만 채워짐`);
   }
   let applied = 0;
+  let realKept = 0;
+  let lastReal = -9;
   let prev: ToonSpec | undefined;
   const cams = ["right", "left", "push"] as const;
   segments.forEach((seg, i) => {
@@ -76,7 +79,15 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     // 카메라는 이웃 컷과 다르게
     if (!spec.cam || spec.cam === prev?.cam) spec.cam = cams[(cams.indexOf(prev?.cam ?? "push") + 1) % 3];
     prev = spec;
-    if (seg.bgReal) return; // 실제 자료 컷은 그대로
+    // 실제 자료(기록 사진)는 만화 사이에 끼우는 정도로만: 첫 두 컷은 늘 만화, 최대 3컷, 서로 3컷 이상 떨어지게
+    if (seg.bgReal) {
+      if (i >= 2 && realKept < 3 && i - lastReal >= 3) {
+        realKept++;
+        lastReal = i;
+        return;
+      }
+      delete seg.bgReal;
+    }
     seg.toon = spec;
     applied++;
   });
