@@ -19,7 +19,10 @@ const specFile = "out/toon-specs.json";
 if (flags.includes("reuse") && fs.existsSync(specFile)) {
   const specs = JSON.parse(fs.readFileSync(specFile, "utf8"));
   S.forEach((s: { toon?: unknown; bgReal?: unknown }, i: number) => {
-    if (specs[i] && !s.bgReal) s.toon = specs[i];
+    if (specs[i]) {
+      s.toon = specs[i];
+      delete s.bgReal;
+    }
   });
 } else {
   await attachToon(S, idea);

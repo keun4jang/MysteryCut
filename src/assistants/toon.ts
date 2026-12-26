@@ -36,6 +36,7 @@ const SYSTEM = [
   "- When a line involves two sides (robbers and staff, police and suspect, doctor and patient, a speaker and a listener), draw both. About half of the shots should have 2 or 3 actors.",
   "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
+  "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, forest-night, sea-night, room) until the narration moves to another day.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
