@@ -443,7 +443,7 @@ const SegmentView: React.FC<{
         />
       ) : null}
 
-      {punch ? <PunchSlam punch={punch} speechFrames={speechFrames} accent={grade?.accent ?? "#ffd400"} /> : null}
+      {punch ? <PunchSlam punch={punch} speechFrames={speechFrames} accent={grade?.accent ?? "#ffd400"} high={!!toon} /> : null}
 
       <Caption
         text={chunks[cur.index]}
@@ -902,7 +902,7 @@ const VoteCard: React.FC<{ options: string[]; accent: string }> = ({ options, ac
  * 숫자 강조 — 말하는 순간에 굵은 숫자가 쾅 박힌다(크게 들어와 제자리로 줄어듦, 살짝 기울임).
  * 사진 액자 아래쪽·자막 패널 위쪽 사이에 걸쳐 놓아 둘 다 가리지 않는다.
  */
-const PunchSlam: React.FC<{ punch: Punch; speechFrames: number; accent: string }> = ({ punch, speechFrames }) => {
+const PunchSlam: React.FC<{ punch: Punch; speechFrames: number; accent: string; high?: boolean }> = ({ punch, speechFrames, high }) => {
   const frame = useCurrentFrame();
   const start = Math.round(punch.at * speechFrames * 0.9);
   const t = frame - start;
@@ -910,7 +910,7 @@ const PunchSlam: React.FC<{ punch: Punch; speechFrames: number; accent: string }
   const scale = interpolate(t, [0, 4, 9], [2.2, 0.94, 1], { extrapolateRight: "clamp" });
   const opacity = interpolate(t, [0, 3], [0, 1], { extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "flex-end", padding: "560px 150px 0 0" }}>
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "flex-end", padding: high ? "330px 110px 0 0" : "560px 150px 0 0" }}>
       <div
         style={{
           opacity,
