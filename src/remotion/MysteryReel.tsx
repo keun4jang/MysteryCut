@@ -37,6 +37,8 @@ const CAPTION_OUT = 4; //     디졸브로 이어질 때 자막 먼저 4f 퇴장
 const easeOutSoft = Easing.bezier(0.22, 1, 0.36, 1);
 
 // 자막 패널 소형 라벨 — 세그먼트 톤에 맞는 방송 다큐식 분류표
+/** 자막 상자 위 작은 노란 분류 글씨(사건 기록·핵심 정황·사건의 반전). 12/27 사장님 지시로 끔 */
+const SHOW_PANEL_LABEL = false;
 const PANEL_LABELS: Record<NarratedSegment["emphasis"], string> = {
   normal: "사건 기록",
   tension: "핵심 정황",
@@ -530,7 +532,7 @@ const Caption: React.FC<{
         }}
       >
         {/* 소형 분류 라벨 — 매트 패널에서만 (방송 다큐의 자료 화면 표기 느낌) */}
-        {isPanel ? (
+        {isPanel && SHOW_PANEL_LABEL ? (
           <div
             style={{
               color: accent,
