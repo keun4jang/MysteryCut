@@ -5145,6 +5145,28 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Sinking_of_SS_Arctic",
       "mode": "compilation",
       "theme": "vanished-people"
+    },
+    {
+      "caseKey": "desmond-doss-1945",
+      "title": "총을 거부하고 75명을 구해낸 의무병의 기록",
+      "premise": "종교적 신념으로 총을 거부한 병사가 가장 치열한 전투에서 무기를 들지 않고 동료를 구한 실화.",
+      "at": "2026-12-27",
+      "hashtags": [
+        "실화",
+        "역사",
+        "의인",
+        "감동",
+        "제2차세계대전",
+        "오키나와",
+        "미국사",
+        "휴머니즘"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "oHlyJqsOkc8",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Desmond_Doss",
+      "visual": "toon",
+      "captionTest": "control"
     }
   ]
 }
