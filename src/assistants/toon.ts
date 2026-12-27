@@ -9,8 +9,7 @@ import type { NarratedSegment, StoryIdea } from "../types.js";
  * 렌더는 그 설계도를 코드로 그린다(src/remotion/Toon.tsx) — 그림 AI·그림 파일·Claude 를 쓰지 않는다.
  *
  * 실제 자료(bgReal)는 최대 3컷만 남긴다(기록 사진이 신뢰를 주지만, 많으면 만화가 아니게 된다).
- * 그리고 사진은 '그 사진이 보여 주는 것을 말하는 문장'에만 넣는다(12/27 사장님 지적: 기관실 습격 문장에
- * 모노폴리 판 사진이 나옴 — 사진을 앞에서부터 고르게 뿌리던 탓). 맞는 문장이 없는 사진은 쓰지 않는다.
+ * 사진이 어느 문장에 붙는지는 앞 단계(realMedia.placeRealMedia)가 내용에 맞춰 이미 정했다.
  * 실패하면 예외를 던진다 — 부르는 쪽이 잡아서 사진 방식으로 계속 간다.
  */
 const SYSTEM = [
@@ -45,27 +44,14 @@ const SYSTEM = [
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
   "- A closing line (thanks, like, follow): one friendly character in wave pose with happy face.",
   "- Faces must fit the mood: scared or sad for frightening or tragic lines, happy only for clearly good news.",
-  "",
-  "Record photos: if a list of record photos is given, also return photos: for each photo p, the line i whose words name the very thing that photo shows (judge by the file name; e.g. a photo of a board game goes to the line that mentions the board game). If no line names it, give i = -1. Never guess: a photo on the wrong line is worse than no photo.",
 ].join("\n");
 
 export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): Promise<number> {
   const lines = segments.map((s, i) => `[${i}] (scene ${s.sceneIndex ?? i}, ${s.emphasis}) ${s.text}`).join("\n");
-  // 기록 사진 목록(파일 이름이 있는 것만 — 이름이 없으면 무슨 사진인지 알 수 없어 쓰지 않는다)
-  type Photo = Pick<NarratedSegment, "bgSrc" | "bgVideoSrc" | "bgVideoDuration" | "bgReal">;
-  const photos: Photo[] = [];
-  for (const s of segments) {
-    const key = s.bgVideoSrc ?? s.bgSrc;
-    if (!s.bgReal?.name || photos.some((p) => (p.bgVideoSrc ?? p.bgSrc) === key)) continue;
-    photos.push({ bgSrc: s.bgSrc, bgVideoSrc: s.bgVideoSrc, bgVideoDuration: s.bgVideoDuration, bgReal: s.bgReal });
-  }
-  const photoList = photos.length
-    ? `\n\nRecord photos (file names):\n${photos.map((p, k) => `P${k}: ${p.bgReal!.name}`).join("\n")}`
-    : "";
   const res = await generateStructured({
     schema: ToonLlmSchema,
     system: SYSTEM,
-    user: `Case title: ${idea.title}\nHook: ${idea.hook}\n\nNarration lines:\n${lines}${photoList}\n\nReturn one shot for each of the ${segments.length} lines (i = 0 … ${segments.length - 1}).`,
+    user: `Case title: ${idea.title}\nHook: ${idea.hook}\n\nNarration lines:\n${lines}\n\nReturn one shot for each of the ${segments.length} lines (i = 0 … ${segments.length - 1}).`,
     temperature: 0.6,
     maxRetries: 2,
   });
@@ -83,14 +69,6 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
   }
   let applied = 0;
   const voteStart = findVote(segments)?.start;
-  // 사진을 맞는 문장으로 옮긴다: 먼저 전부 떼고, Gemini 가 짚은 문장에만 다시 붙인다
-  for (const s of segments) delete s.bgReal;
-  const photoAt = new Map<number, Photo>();
-  for (const m of res.photos ?? []) {
-    const p = photos[Math.round(m.p)];
-    const i = Math.round(m.i);
-    if (p && i >= 0 && i < segments.length && !photoAt.has(i)) photoAt.set(i, p);
-  }
   let realKept = 0;
   let lastReal = -9;
   let prev: ToonSpec | undefined;
@@ -106,22 +84,13 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     if (!spec.cam || spec.cam === prev?.cam) spec.cam = cams[(cams.indexOf(prev?.cam ?? "push") + 1) % 3];
     prev = spec;
     // 실제 자료(기록 사진)는 만화 사이에 끼우는 정도로만: 첫 두 컷은 늘 만화, 최대 3컷, 서로 3컷 이상 떨어지게
-    const photo = photoAt.get(i);
-    if (photo && i >= 2 && realKept < 3 && i - lastReal >= 3 && (voteStart === undefined || i < voteStart)) {
-      realKept++;
-      lastReal = i;
-      seg.bgReal = photo.bgReal;
-      if (photo.bgVideoSrc) {
-        seg.bgVideoSrc = photo.bgVideoSrc;
-        seg.bgVideoDuration = photo.bgVideoDuration;
-      } else {
-        seg.bgSrc = photo.bgSrc;
-        delete seg.bgVideoSrc;
-        delete seg.bgVideoDuration;
+    if (seg.bgReal) {
+      if (i >= 2 && realKept < 3 && i - lastReal >= 3 && (voteStart === undefined || i < voteStart)) {
+        realKept++;
+        lastReal = i;
+        return;
       }
-      delete seg.bgBlur;
-      console.log(`   🏛️  ${i + 1}번째 문장 ← 기록 사진 "${photo.bgReal!.name}"`);
-      return;
+      delete seg.bgReal;
     }
     // 투표 카드가 뜨는 구간에는 떠 있는 소품(물음표·서류 등)을 빼서 카드와 겹치지 않게
     if (voteStart !== undefined && i >= voteStart) spec.props = (spec.props ?? []).filter((p) => !OVERLAY_PROPS.includes(p.kind));

@@ -78,8 +78,6 @@ export const ToonLlmSchema = z.object({
       props: z.array(z.object({ kind: z.enum(TOON_PROPS), x: z.number(), toX: z.number().optional() })).optional(),
     }),
   ),
-  /** 기록 사진마다 그 사진이 실제로 보여 주는 문장 번호(없으면 -1) */
-  photos: z.array(z.object({ p: z.number(), i: z.number() })).optional(),
 });
 export type ToonLlmShot = z.infer<typeof ToonLlmSchema>["shots"][number];
 

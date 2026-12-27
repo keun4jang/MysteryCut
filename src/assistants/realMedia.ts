@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { z } from "zod";
 import { config } from "../config.js";
+import { generateStructured } from "../lib/llm.js";
 import type { SourceDoc } from "../lib/sources.js";
 import type { NarratedSegment } from "../types.js";
 import { CHILD_RE } from "./broll.js";
@@ -330,41 +332,92 @@ export async function gatherRealMedia(
   return [...own, ...rest];
 }
 
+const MatchSchema = z.object({ photos: z.array(z.object({ p: z.number(), i: z.number() })) });
+
 /**
- * 쇼츠 장면에 실제 자료 배치 — 장면의 절반까지만, 앞에서부터 고르게 퍼뜨린다
- * (원문 문서의 사진 순서가 대체로 이야기 순서와 같다). 마지막 장면(댓글 유도)은 건드리지 않는다.
- * 돌려주는 값: 실제로 화면에 쓴 자료.
+ * 사진마다 '그 사진이 보여 주는 것을 말하는 문장'을 무료 Gemini 에게 묻는다(파일 이름으로 판단).
+ * 돌려주는 값: 자료 번호 → 문장 번호. 맞는 문장이 없는 사진은 들어 있지 않다.
  */
-export function placeRealMedia(segments: NarratedSegment[], assets: RealAsset[]): RealAsset[] {
-  if (!assets.length || !segments.length) return [];
-  const sceneOf = (s: NarratedSegment, i: number) => s.sceneIndex ?? i;
-  const scenes = [...new Set(segments.map(sceneOf))];
-  // 마지막 3컷(댓글 유도 + 롱폼 안내 배지가 뜨는 구간)이 속한 장면은 건드리지 않는다
-  const tail = new Set(segments.slice(-3).map((s, k) => sceneOf(s, segments.length - 3 + k)));
-  const head = scenes.filter((sc) => !tail.has(sc));
-  const usable = head.length ? head : scenes;
-  const n = Math.min(assets.length, Math.max(1, Math.ceil(usable.length / 2)));
-  const used: RealAsset[] = [];
-  for (let k = 0; k < n; k++) {
-    const scene = usable[Math.floor((k * usable.length) / n)];
-    const a = assets[k];
-    for (const [i, s] of segments.entries()) {
-      if (sceneOf(s, i) !== scene) continue;
-      if (a.kind === "video") {
-        s.bgVideoSrc = a.src;
-        s.bgVideoDuration = a.duration;
-        delete s.bgBlur;
-      } else {
-        s.bgSrc = a.src;
-        delete s.bgVideoSrc;
-        delete s.bgVideoDuration;
-        delete s.bgBlur;
-      }
-      s.bgReal = { credit: a.credit, origin: a.origin, ...(a.tall ? { tall: true } : {}), ...(a.name ? { name: a.name } : {}) };
-    }
-    used.push(a);
-    console.log(`   🏛️  장면 ${scene + 1} ← 실제 자료(${a.origin === "owner" ? "사장님 자료" : "위키미디어 공용"}) ${a.src}`);
+async function matchAssets(segments: NarratedSegment[], assets: RealAsset[], limit: number): Promise<Map<number, number>> {
+  const out = new Map<number, number>();
+  const named = assets.map((a, k) => ({ a, k })).filter((x) => x.a.name);
+  if (!named.length) return out;
+  const res = await generateStructured({
+    schema: MatchSchema,
+    system: [
+      "You place record photos into a narrated true-story video. You only see each photo's file name.",
+      "For each photo p, return the line i whose words name the very thing the photo shows (a place, object, building, vehicle, document or person named in that line).",
+      "Example: a photo named 'Monopoly.jpg' belongs to the line that mentions the Monopoly board, not to any other line.",
+      "If no line names what the photo shows, or the file name does not tell you what it shows, return i = -1. Never guess: a photo on the wrong line is worse than no photo.",
+      "Use each line at most once. Return an entry for every photo.",
+    ].join("\n"),
+    user: `Narration lines:\n${segments.slice(0, limit).map((s, i) => `[${i}] ${s.text}`).join("\n")}\n\nPhotos:\n${named.map((x) => `P${x.k}: ${x.a.name}`).join("\n")}`,
+    temperature: 0.2,
+    maxRetries: 1,
+  });
+  const taken = new Set<number>();
+  for (const m of res.photos) {
+    const k = Math.round(m.p);
+    const i = Math.round(m.i);
+    if (!named.some((x) => x.k === k) || out.has(k) || i < 0 || i >= limit || taken.has(i)) continue;
+    out.set(k, i);
+    taken.add(i);
   }
+  return out;
+}
+
+/**
+ * 쇼츠에 실제 자료 배치 — 사진은 '그 사진이 나오는 문장'에만 넣는다
+ * (12/27 사장님 지시 "맞는 것만 넣어": 기관실 습격 문장에 모노폴리 판 사진이 나왔음. 전에는 내용과
+ * 상관없이 앞에서부터 고르게 뿌렸다). 맞는 문장이 없는 위키미디어 사진은 쓰지 않는다.
+ * 사장님 자료는 사장님이 그 사건용으로 직접 넣은 것이라, 맞는 문장을 못 찾으면 예전처럼 장면에 고르게 넣는다.
+ * 마지막 3컷(댓글 유도 + 롱폼 안내 배지)은 건드리지 않는다. 돌려주는 값: 실제로 화면에 쓴 자료.
+ */
+export async function placeRealMedia(segments: NarratedSegment[], assets: RealAsset[]): Promise<RealAsset[]> {
+  if (!assets.length || !segments.length) return [];
+  const limit = Math.max(1, segments.length - 3);
+  const put = (s: NarratedSegment, a: RealAsset) => {
+    if (a.kind === "video") {
+      s.bgVideoSrc = a.src;
+      s.bgVideoDuration = a.duration;
+    } else {
+      s.bgSrc = a.src;
+      delete s.bgVideoSrc;
+      delete s.bgVideoDuration;
+    }
+    delete s.bgBlur;
+    s.bgReal = { credit: a.credit, origin: a.origin, ...(a.tall ? { tall: true } : {}), ...(a.name ? { name: a.name } : {}) };
+  };
+  let match = new Map<number, number>();
+  try {
+    match = await matchAssets(segments, assets, limit);
+  } catch (e) {
+    console.warn(`   ⚠️ 사진-문장 맞추기 실패 — 위키미디어 사진은 쓰지 않음: ${e instanceof Error ? e.message : e}`);
+  }
+  const used: RealAsset[] = [];
+  const taken = new Set<number>();
+  for (const [k, i] of match) {
+    put(segments[i], assets[k]);
+    taken.add(i);
+    used.push(assets[k]);
+    console.log(`   🏛️  ${i + 1}번째 문장 ← 실제 자료 "${assets[k].name}"`);
+  }
+  // 맞는 문장을 못 찾은 사장님 자료: 아직 비어 있는 장면에 고르게
+  const rest = assets.filter((a, k) => a.origin === "owner" && !match.has(k));
+  if (rest.length) {
+    const sceneOf = (s: NarratedSegment, i: number) => s.sceneIndex ?? i;
+    const busy = new Set([...taken].map((i) => sceneOf(segments[i], i)));
+    const free = [...new Set(segments.slice(0, limit).map(sceneOf))].filter((sc) => !busy.has(sc));
+    const n = Math.min(rest.length, Math.ceil(free.length / 2));
+    for (let k = 0; k < n; k++) {
+      const scene = free[Math.floor((k * free.length) / n)];
+      for (const [i, s] of segments.entries()) if (i < limit && sceneOf(s, i) === scene) put(s, rest[k]);
+      used.push(rest[k]);
+      console.log(`   🏛️  장면 ${scene + 1} ← 사장님 자료 ${rest[k].src}`);
+    }
+  }
+  const dropped = assets.length - used.length;
+  if (dropped) console.log(`   🏛️  맞는 문장이 없는 사진 ${dropped}장은 쓰지 않음`);
   return used;
 }
 

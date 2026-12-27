@@ -244,7 +244,7 @@ async function main() {
     console.log("④-b2 실제 자료(사장님 자료 폴더·위키미디어 공용)...");
     try {
       const assets = await gatherRealMedia(sources, [idea.title, idea.caseKey ?? "", probe.title]);
-      const used = placeRealMedia(segments, assets);
+      const used = await placeRealMedia(segments, assets);
       if (!used.length) console.log("   🏛️  쓸 수 있는 실제 자료 없음 — 자료 화면 그대로");
       else if (metadata.sourcesCitation) metadata.sourcesCitation = withRealMediaCredits(metadata.sourcesCitation, used);
     } catch (e) {
