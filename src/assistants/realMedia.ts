@@ -33,6 +33,8 @@ export interface RealAsset {
   credit: string;
   /** 설명란에 적는 긴 출처 한 줄 */
   creditLine: string;
+  /** 파일 이름(무슨 사진인지 알려 주는 유일한 단서 — 만화 방식에서 어느 문장에 넣을지 고를 때 쓴다) */
+  name?: string;
   /** 영상 길이(초) — 영상일 때만 */
   duration?: number;
   /** 세로로 긴 사진 — 액자에 넣으면 너무 작아져 화면 가득 보여 준다 */
@@ -92,6 +94,7 @@ async function ownerAssets(keys: string[], max: number): Promise<RealAsset[]> {
       origin: "owner",
       credit,
       creditLine: credit ? `${f} — ${credit}` : "",
+      name: f,
     };
     if (asset.kind === "video") {
       try {
@@ -302,6 +305,7 @@ async function commonsAssets(sources: SourceDoc[], max: number): Promise<RealAss
           origin: "commons",
           credit,
           tall: (info.height ?? 0) > (info.width ?? 0) * 1.15,
+          name: fileName,
           creditLine: `${fileName} — ${v.artist || "작가 미상"}, ${v.license} (${info.descriptionurl ?? "Wikimedia Commons"})`,
         });
         console.log(`   🏛️  실제 자료: "${fileName}" (${v.license})`);
@@ -356,7 +360,7 @@ export function placeRealMedia(segments: NarratedSegment[], assets: RealAsset[])
         delete s.bgVideoDuration;
         delete s.bgBlur;
       }
-      s.bgReal = { credit: a.credit, origin: a.origin, ...(a.tall ? { tall: true } : {}) };
+      s.bgReal = { credit: a.credit, origin: a.origin, ...(a.tall ? { tall: true } : {}), ...(a.name ? { name: a.name } : {}) };
     }
     used.push(a);
     console.log(`   🏛️  장면 ${scene + 1} ← 실제 자료(${a.origin === "owner" ? "사장님 자료" : "위키미디어 공용"}) ${a.src}`);
