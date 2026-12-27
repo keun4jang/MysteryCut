@@ -98,7 +98,9 @@ const clampN = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, 
 export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
   const place = shot.place;
   const indoor = isIndoor(place);
-  const actors: ToonActor[] = shot.actors.slice(0, 3).map((a) => {
+  // 업고 가는 컷은 업힌 사람까지 한 인물로 그리므로 다른 인물을 빼서 겹쳐 보이지 않게
+  const rescuer = shot.actors.find((a) => a.pose === "rescue");
+  const actors: ToonActor[] = (rescuer ? [rescuer] : shot.actors.slice(0, 3)).map((a) => {
     const x = clampN(a.x, -0.5, 1.5);
     const toX = a.toX === undefined ? undefined : clampN(a.toX, -0.5, 1.5);
     const moves = toX !== undefined && Math.abs(toX - x) > 0.05;
