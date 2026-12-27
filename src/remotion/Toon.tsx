@@ -69,6 +69,9 @@ const LIGHTS: Record<ToonPlace, Light> = {
   "sea-day": { key: "left", rim: "#fff6d0", fog: "#cfeaff", shadow: 0.3, shadowLen: 0.5, bloom: { x: 240, y: 300, r: 460, color: "#fffbe0", par: 0.03 }, grade: ["rgba(30,90,170,0.08)", "rgba(255,240,200,0.05)"], speck: "#ffffff" },
   "sea-night": { key: "right", rim: "#a9c8ff", fog: "#5a6fb5", shadow: 0.42, shadowLen: 0.5, bloom: { x: 800, y: 320, r: 420, color: "#cfe0ff", par: 0.03 }, grade: ["rgba(10,16,60,0.18)", "rgba(20,10,40,0.10)"], speck: "#dfe9ff" },
   "desert-day": { key: "left", rim: "#fff0c0", fog: "#f7dfb0", shadow: 0.34, shadowLen: 0.9, bloom: { x: 230, y: 280, r: 520, color: "#fff6d0", par: 0.03 }, grade: ["rgba(60,90,160,0.06)", "rgba(255,200,120,0.08)"], speck: "#fff6d8" },
+  "mountain-day": { key: "left", rim: "#fff6d0", fog: "#dbe8f0", shadow: 0.32, shadowLen: 0.6, bloom: { x: 230, y: 290, r: 440, color: "#fffbe0", par: 0.03 }, grade: ["rgba(40,80,140,0.08)", "rgba(255,240,200,0.05)"], speck: "#ffffff" },
+  "cliff-day": { key: "left", rim: "#fff0c0", fog: "#e6dcc4", shadow: 0.36, shadowLen: 0.7, bloom: { x: 150, y: 330, r: 400, color: "#fff6d0", par: 0.03 }, grade: ["rgba(40,80,140,0.06)", "rgba(255,220,160,0.06)"], speck: "#fff6d8" },
+  battlefield: { key: "left", rim: "#ffc07a", fog: "#a88468", shadow: 0.42, shadowLen: 0.9, bloom: { x: 260, y: 620, r: 420, color: "#ffb86a", par: 0.03 }, grade: ["rgba(30,20,40,0.20)", "rgba(255,140,60,0.08)"], speck: "#ffcf8a" },
   office: { key: "right", rim: "#e6f0ff", fog: "#9fb0c4", shadow: 0.34, shadowLen: 0.4, bloom: { x: 540, y: 250, r: 420, color: "#f2f7ff", par: 0.4 }, grade: ["rgba(20,30,60,0.14)", "rgba(200,220,255,0.04)"], speck: "#ffffff" },
   hospital: { key: "right", rim: "#f0fffb", fog: "#b9d6d2", shadow: 0.3, shadowLen: 0.4, bloom: { x: 540, y: 250, r: 440, color: "#f4fffc", par: 0.4 }, grade: ["rgba(10,50,60,0.12)", "rgba(220,255,250,0.04)"], speck: "#ffffff" },
   prison: { key: "left", rim: "#c9d6e6", fog: "#4a5060", shadow: 0.5, shadowLen: 0.5, bloom: { x: 330, y: 520, r: 380, color: "#dfe6f2", par: 0.5 }, grade: ["rgba(6,10,24,0.34)", "rgba(10,14,30,0.12)"], speck: "#dfe6f2" },
@@ -160,6 +163,9 @@ const OUT_PAL: Partial<Record<ToonPlace, { sky: string[]; far: string; mid: stri
   "sea-day": { sky: DAY_SKY, far: "#a9cfe8", mid: "#8fbcd8", near: "#8fbcd8", ground: ["#f0dca8", "#b89a62"] },
   "sea-night": { sky: NIGHT_SKY, far: "#1b2760", mid: "#141e50", near: "#141e50", ground: ["#4a4a66", "#1c1c30"] },
   "desert-day": { sky: ["#3f95e0", "#a9d8f5", "#ffe9c0"], far: "#e0b070", mid: "#d09a58", near: "#b98244", ground: ["#f0c880", "#b9803f"] },
+  "mountain-day": { sky: DAY_SKY, far: "#8fa3b8", mid: "#74876f", near: "#5f7350", ground: ["#b3a985", "#6a6248"] },
+  "cliff-day": { sky: DAY_SKY, far: "#a9c4d8", mid: "#8fae9a", near: "#7f9a78", ground: ["#cdb68c", "#7a6646"] },
+  battlefield: { sky: ["#3a3444", "#8a6258", "#e09a5c"], far: "#7a5e58", mid: "#5a4644", near: "#443436", ground: ["#8a6c52", "#3a2c26"] },
 };
 
 const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
@@ -231,13 +237,13 @@ const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f
         const cy = 150 + rnd(i, 8) * 380;
         return (
           <g key={i} opacity={night ? 0.22 : dusk ? 0.5 : 0.85} filter="url(#tn-b8)">
-            <ellipse cx={cx} cy={cy} rx={190} ry={38} fill={night ? "#8ea0e0" : dusk ? "#ffb0a0" : "#fff"} />
-            <ellipse cx={cx + 70} cy={cy - 26} rx={110} ry={34} fill={night ? "#8ea0e0" : dusk ? "#ffc0a8" : "#fff"} />
+            <ellipse cx={cx} cy={cy} rx={190} ry={38} fill={night ? "#8ea0e0" : dusk ? "#ffb0a0" : place === "battlefield" ? "#6a4c50" : "#fff"} />
+            <ellipse cx={cx + 70} cy={cy - 26} rx={110} ry={34} fill={night ? "#8ea0e0" : dusk ? "#ffc0a8" : place === "battlefield" ? "#8a605a" : "#fff"} />
           </g>
         );
       })}
       {/* 먼 산 → 가까운 언덕(깊이마다 다르게 움직임) */}
-      <path d={hill(11, sea ? 70 : place === "snow-mountain" ? 430 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
+      <path d={hill(11, sea ? 70 : place === "snow-mountain" || place === "mountain-day" ? 430 : place === "battlefield" ? 120 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
       {place === "snow-mountain" ? <path d={hill(11, 430, HZ + 10, cam.x * 0.06, 150)} fill="#fff" opacity={0.55} transform="translate(0,-34) scale(1,0.93)" style={{ transformOrigin: `540px ${HZ}px` }} filter="url(#tn-b3)" clipPath="url(#tn-snowcap)" /> : null}
       <rect y={HZ - 200} width={W} height={260} fill={`url(#tn-haze-${place})`} opacity={0.75} />
       {sea ? null : <path d={hill(23, place === "snow-mountain" ? 240 : 150, HZ + 14, cam.x * 0.12, 210)} fill={mid} />}
@@ -265,9 +271,128 @@ const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f
       {/* 땅: 소실점으로 모이는 바닥 */}
       <rect y={HZ + 18} width={W} height={H - HZ} fill={`url(#tn-gr-${place})`} />
       <GroundTex place={place} f={f} cam={cam} />
+      <Scenery place={place} f={f} cam={cam} />
       <rect y={HZ - 30} width={W} height={150} fill={`url(#tn-haze-${place})`} opacity={0.6} />
     </g>
   );
+};
+
+/** 절벽·전쟁터처럼 땅 위에 서 있는 큰 배경 */
+const Scenery: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
+  if (place === "cliff-day") {
+    // 바위벽: 오른쪽은 화면 위까지, 왼쪽은 하늘이 보이게 비스듬히 끝남
+    const z = 1.25;
+    const s = sOf(z);
+    const base = yOf(z);
+    const sh = -cam.x * s;
+    const top = [[250, base], [262, 640], [300, 560], [318, 400], [380, 330], [410, 190], [520, 150], [640, 90], [800, 110], [960, 40], [1300, 20], [1300, base]];
+    const cols = [330, 455, 590, 720, 860, 990, 1110];
+    return (
+      <g transform={`translate(${sh},0)`}>
+        <polygon points={pts([[250, base], [262, 640], [300, 560], [318, 400], [380, 330], [340, 350], [262, 430], [236, 600], [196, 690], [180, base]])} fill="#5d4c3a" {...line} strokeWidth={5} />
+        <polygon points={pts(top)} fill="#a98d68" {...line} />
+        <polygon points={pts(top)} fill="url(#tn-down)" />
+        {/* 세로 바위 결: 밝은 면과 그늘 면 */}
+        {cols.map((x, i) => {
+          const y0 = 230 + rnd(i, 91) * 130;
+          const w = 46 + rnd(i, 92) * 40;
+          return (
+            <g key={i}>
+              <polygon points={pts([[x, y0], [x + w, y0 + 40], [x + w + 14, base], [x - 8, base]])} fill="#6d583f" opacity={0.55} />
+              <polygon points={pts([[x - 30, y0 + 24], [x, y0], [x - 8, base], [x - 44, base]])} fill="#d3b88f" opacity={0.6} />
+              <path d={`M${x + w * 0.4},${y0 + 120} l${-14},70 l${20},60 l${-16},80`} fill="none" stroke={INK} strokeWidth={4} opacity={0.35} strokeLinecap="round" />
+            </g>
+          );
+        })}
+        {/* 가로 턱 */}
+        {[0, 1, 2, 3, 4].map((i) => {
+          const y = 330 + i * 118;
+          const x = 330 + rnd(i, 94) * 480;
+          const w = 170 + rnd(i, 95) * 160;
+          return (
+            <g key={i}>
+              <path d={`M${x - 10},${y + 34} L${x + w * 0.12},${y + 6} L${x + w * 0.3},${y + 14} L${x + w * 0.46},${y - 10} L${x + w * 0.7},${y + 4} L${x + w * 0.86},${y - 4} L${x + w + 14},${y + 26} L${x + w * 0.8},${y + 52} L${x + w * 0.62},${y + 40} L${x + w * 0.4},${y + 66} L${x + w * 0.2},${y + 46} Z`} fill="#8a7050" />
+              <path d={`M${x - 10},${y + 34} L${x + w * 0.12},${y + 6} L${x + w * 0.3},${y + 14} L${x + w * 0.46},${y - 10} L${x + w * 0.7},${y + 4} L${x + w * 0.86},${y - 4} L${x + w + 14},${y + 26} L${x + w * 0.6},${y + 22} L${x + w * 0.3},${y + 32} Z`} fill="#dcc298" />
+            </g>
+          );
+        })}
+        {/* 꼭대기 풀 */}
+        {Array.from({ length: 16 }, (_, i) => {
+          const x = 420 + i * 54;
+          const y = i < 2 ? 185 - i * 20 : i < 5 ? 150 - (i - 2) * 22 : i < 8 ? 104 : 60;
+          return <ellipse key={i} cx={x} cy={y} rx={46} ry={17 + rnd(i, 96) * 10} fill={i % 2 ? "#5f8f45" : "#4d7a3a"} stroke={INK} strokeWidth={3} />;
+        })}
+        {/* 굴러떨어진 바위 */}
+        {[270, 420, 700, 930].map((x, i) => (
+          <path key={i} d={`M${x - 50},${base + 8} q4,-46 44,-52 q50,4 56,52 Z`} fill="#8c7352" stroke={INK} strokeWidth={4} />
+        ))}
+        {/* 가끔 떨어지는 돌가루 */}
+        {[0, 1, 2].map((i) => {
+          const q = ((f + i * 31) % 90) / 90;
+          return <circle key={i} cx={470 + i * 210 + q * 12} cy={250 + q * q * (base - 260)} r={5} fill="#d3b88f" opacity={1 - q} />;
+        })}
+      </g>
+    );
+  }
+  if (place === "battlefield") {
+    const smoke = (x: number, i: number) => (
+      <g key={i} filter="url(#tn-b18)">
+        {Array.from({ length: 7 }, (_, k) => {
+          const q = ((f * 0.5 + k * 40) % 280) / 280;
+          return <circle key={k} cx={x + Math.sin(q * 4 + i) * 40 + q * 90 - cam.x * 0.14} cy={HZ + 10 - q * 640} r={40 + q * 110} fill="#2a2226" opacity={0.5 * (1 - q)} />;
+        })}
+      </g>
+    );
+    return (
+      <g>
+        {/* 지평선 너머 번쩍임과 연기 */}
+        {[180, 520, 900].map((x, i) => {
+          const on = Math.max(0, Math.sin(f / 7 + i * 2.4)) ** 6;
+          return <circle key={i} cx={x - cam.x * 0.1} cy={HZ + 4} r={130} fill="#ffb04a" opacity={0.2 + 0.55 * on} filter="url(#tn-b40)" style={{ mixBlendMode: "screen" }} />;
+        })}
+        {[150, 610, 960].map(smoke)}
+        {/* 가지만 남은 나무 */}
+        {[-760, -300, 420, 980].map((wx, i) => {
+          const z = 1.7 - (i % 2) * 0.45;
+          const [x, y] = proj(wx, z, cam);
+          const s = sOf(z);
+          return (
+            <g key={i} transform={`translate(${x},${y}) scale(${i % 2 ? s : -s},${s})`} fill="none" stroke="#1d1518" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M0,0 L-10,-330 L20,-620" strokeWidth={46} />
+              <path d="M-8,-360 L-130,-520 L-150,-610 M6,-470 L120,-600 M-90,-470 L-160,-480" strokeWidth={20} />
+            </g>
+          );
+        })}
+        {/* 구덩이 */}
+        {[[-420, 0.9], [360, 1.1], [120, 0.55], [-700, 0.5]].map(([wx, z], i) => {
+          const [x, y] = proj(wx, z, cam);
+          const s = sOf(z);
+          return (
+            <g key={i}>
+              <ellipse cx={x} cy={y} rx={190 * s} ry={30 * s} fill="#1d1518" opacity={0.6} />
+              <path d={`M${x - 195 * s},${y} q${195 * s},${-46 * s} ${390 * s},0`} fill="none" stroke="#a5886a" strokeWidth={9 * s} opacity={0.6} strokeLinecap="round" />
+            </g>
+          );
+        })}
+        {/* 철조망 */}
+        {Array.from({ length: 7 }, (_, i) => {
+          const z = 1.0;
+          const [x, y] = proj(-1200 + i * 400, z, cam);
+          const [x2] = proj(-800 + i * 400, z, cam);
+          const s = sOf(z);
+          return (
+            <g key={i} fill="none" stroke="#1d1518" strokeLinecap="round">
+              <path d={`M${x - 50 * s},${y} L${x + 50 * s},${y - 210 * s} M${x + 50 * s},${y} L${x - 50 * s},${y - 210 * s}`} strokeWidth={16 * s} />
+              {[90, 160].map((h) => (
+                <path key={h} d={`M${x},${y - h * s} ${Array.from({ length: 8 }, (_, k) => `q${(x2 - x) / 32},${(k % 2 ? 18 : -18) * s} ${(x2 - x) / 16},0 q${(x2 - x) / 32},${(k % 2 ? -18 : 18) * s} ${(x2 - x) / 16},0`).join(" ")}`} strokeWidth={5 * s} />
+              ))}
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
+  return null;
 };
 
 /** 도시 밤: 불 켜진 건물 줄 */
@@ -313,6 +438,9 @@ const SOFT_GROUND: Partial<Record<ToonPlace, { stripe: string; o: number; tuft?:
   "forest-night": { stripe: "#02060a", o: 0.3, tuft: "#04100c" },
   "snow-mountain": { stripe: "#7fa0d0", o: 0.12 },
   "desert-day": { stripe: "#a8703a", o: 0.14 },
+  "mountain-day": { stripe: "#5a5236", o: 0.16, tuft: "#5f7350" },
+  "cliff-day": { stripe: "#7a5f3a", o: 0.16, tuft: "#6f8a4a" },
+  battlefield: { stripe: "#1d1518", o: 0.2 },
 };
 
 const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
@@ -655,9 +783,13 @@ const Sack: React.FC<{ s?: number; mark?: boolean }> = ({ s = 1, mark = true }) 
 
 const PROP_Z: Record<ToonPropKind, number> = {
   train: 0.64, truck: 0.52, car: 0.5, ship: 1.15, boat: 0.8, plane: 3, moneybags: 0.1, signal: 0.44, house: 1.0, table: 0.3, desk: 0.3,
-  tree: 0.8, rock: 0.42, tent: 0.75, crate: 0.34, safe: 0.5, bed: 0.55, campfire: 0.36, lighthouse: 1.5, footprints: 0.02,
+  tree: 0.8, rock: 0.42, tent: 0.75, crate: 0.34, safe: 0.5, bed: 0.55, campfire: 0.36, lighthouse: 1.5, footprints: 0.02, medkit: 0.16, stretcher: 0.4, rope: 0.2, sandbags: 0.62, medal: -0.5,
   magnifier: -0.5, question: -0.5, document: -0.5, clock: -0.5,
 };
+
+/** 떠 있는 소품의 높이·크기: 인물 머리(약 700)보다 위에 */
+const OVER_Y = 425;
+const OVER_S = 0.86;
 
 const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light }> = ({ p, f, total, cam, L }) => {
   const t = interpolate(f, [0, total * 0.8], [0, 1], { ...clamp, easing: ease });
@@ -1088,7 +1220,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
     case "question": {
       const pop = interpolate(f, [0, 10, 14], [0, 1.15, 1], clamp);
       return (
-        <g transform={`translate(${p.x * W},${540 + Math.sin(f / 12) * 22}) rotate(${Math.sin(f / 17) * 7}) scale(${pop})`}>
+        <g transform={`translate(${p.x * W},${OVER_Y + Math.sin(f / 12) * 22}) rotate(${Math.sin(f / 17) * 7}) scale(${pop * OVER_S})`}>
           <circle r={230} fill="#ffd400" opacity={0.16} filter="url(#tn-b40)" style={{ mixBlendMode: "screen" }} />
           <text x={0} y={120} textAnchor="middle" fontSize={400} fontWeight={900} fill="#ffd400" stroke={INK} strokeWidth={26} strokeLinejoin="round" paintOrder="stroke" fontFamily="Arial Black, Arial, sans-serif">
             ?
@@ -1102,7 +1234,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
     case "document": {
       const pop = interpolate(f, [0, 10, 14], [0, 1.1, 1], clamp);
       return (
-        <g transform={`translate(${p.x * W},${560 + Math.sin(f / 13) * 16}) rotate(${-7 + Math.sin(f / 19) * 3}) scale(${pop})`}>
+        <g transform={`translate(${p.x * W},${OVER_Y + Math.sin(f / 13) * 16}) rotate(${-7 + Math.sin(f / 19) * 3}) scale(${pop * OVER_S})`}>
           <rect x={-150} y={-196} width={320} height={410} rx={8} fill="#000" opacity={0.35} filter="url(#tn-b8)" />
           <rect x={-160} y={-210} width={320} height={410} rx={8} fill="#f4efe0" {...line} />
           <rect x={-160} y={-210} width={320} height={410} rx={8} fill="url(#tn-shL)" opacity={0.5} />
@@ -1120,7 +1252,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
     case "clock": {
       const pop = interpolate(f, [0, 10, 14], [0, 1.1, 1], clamp);
       return (
-        <g transform={`translate(${p.x * W},${540 + Math.sin(f / 13) * 16}) scale(${pop})`}>
+        <g transform={`translate(${p.x * W},${OVER_Y + Math.sin(f / 13) * 16}) scale(${pop * OVER_S})`}>
           <circle r={170} fill="#000" opacity={0.35} filter="url(#tn-b8)" transform="translate(10,14)" />
           <circle r={170} fill="#f4efe0" stroke={INK} strokeWidth={22} />
           <circle r={170} fill="none" stroke="#c9a23a" strokeWidth={12} />
@@ -1134,9 +1266,92 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
         </g>
       );
     }
+    case "medkit":
+      return g(
+        <g>
+          <ellipse cx={8} cy={6} rx={150} ry={20} fill="#000" opacity={0.42} filter="url(#tn-b8)" />
+          <path d="M-52,-176 Q-52,-226 0,-226 Q52,-226 52,-176" fill="none" stroke={INK} strokeWidth={26} />
+          <path d="M-52,-176 Q-52,-226 0,-226 Q52,-226 52,-176" fill="none" stroke="#3f4a2a" strokeWidth={14} />
+          <Box3D x0={-120} y0={-176} x1={120} y1={0} k={0.16} vl={vl} fill="#6f7d48" rx={12}>
+            <rect x={-120} y={-176} width={240} height={62} rx={10} fill="#5c6a3a" stroke={INK} strokeWidth={5} />
+            <circle cx={0} cy={-84} r={52} fill="#f4f1ea" stroke={INK} strokeWidth={5} />
+            <path d="M-13,-120 h26 v23 h23 v26 h-23 v23 h-26 v-23 h-23 v-26 h23 Z" fill="#2f8f5b" />
+          </Box3D>
+          {/* 붕대 */}
+          <g transform="translate(158,-34)">
+            <rect x={-6} y={18} width={90} height={16} fill="#f4f1ea" stroke={INK} strokeWidth={4} />
+            <circle r={36} fill="#f4f1ea" {...line} strokeWidth={5} />
+            <circle r={20} fill="none" stroke="#b9b4a4" strokeWidth={5} />
+            <circle r={7} fill="#b9b4a4" />
+          </g>
+        </g>,
+      );
+    case "stretcher":
+      return g(
+        <g>
+          <ellipse cx={0} cy={6} rx={360} ry={26} fill="#000" opacity={0.4} filter="url(#tn-b8)" />
+          {[-190, 190].map((x) => (
+            <path key={x} d={`M${x - 20},-64 L${x - 28},0 M${x + 20},-64 L${x + 28},0`} stroke={INK} strokeWidth={14} strokeLinecap="round" />
+          ))}
+          <polygon points={pts([[-260, -74], [260, -74], [260 + (vl.x - 260) * 0.2, -74 + (vl.y + 74) * 0.2], [-260 + (vl.x + 260) * 0.2, -74 + (vl.y + 74) * 0.2]])} fill="#c9bf98" {...line} />
+          <rect x={-250} y={-122} width={104} height={44} rx={20} fill="#f4f1ea" {...line} strokeWidth={5} />
+          <rect x={-340} y={-84} width={680} height={20} rx={10} fill="#8a5f36" {...line} strokeWidth={5} />
+        </g>,
+      );
+    case "rope":
+      return g(
+        <g>
+          <ellipse cx={0} cy={6} rx={170} ry={22} fill="#000" opacity={0.42} filter="url(#tn-b8)" />
+          <path d="M110,-20 Q210,-6 260,-24 Q300,-40 340,-12" fill="none" stroke={INK} strokeWidth={34} strokeLinecap="round" />
+          <path d="M110,-20 Q210,-6 260,-24 Q300,-40 340,-12" fill="none" stroke="#d0a765" strokeWidth={22} strokeLinecap="round" />
+          {[0, 1, 2, 3].map((k) => (
+            <g key={k}>
+              <ellipse cx={0} cy={-26 - k * 26} rx={128 - k * 4} ry={34} fill="none" stroke={INK} strokeWidth={36} />
+              <ellipse cx={0} cy={-26 - k * 26} rx={128 - k * 4} ry={34} fill="none" stroke={k % 2 ? "#c0945a" : "#d0a765"} strokeWidth={24} />
+              <ellipse cx={0} cy={-26 - k * 26} rx={128 - k * 4} ry={34} fill="none" stroke="#7d5a2c" strokeWidth={24} strokeDasharray="5 17" opacity={0.6} />
+            </g>
+          ))}
+        </g>,
+      );
+    case "sandbags":
+      return g(
+        <g>
+          <ellipse cx={0} cy={8} rx={420} ry={30} fill="#000" opacity={0.42} filter="url(#tn-b8)" />
+          {[0, 1, 2].map((r) =>
+            Array.from({ length: 5 - r }, (_, c) => {
+              const x = (c - (4 - r) / 2) * 152;
+              const y = -38 - r * 66;
+              return (
+                <g key={`${r}-${c}`} transform={`translate(${x},${y}) rotate(${(rnd(r * 7 + c, 97) - 0.5) * 8})`}>
+                  <rect x={-84} y={-38} width={168} height={76} rx={34} fill={(r + c) % 2 ? "#b59b6c" : "#a68c5e"} {...line} strokeWidth={5} />
+                  <rect x={-84} y={-38} width={168} height={76} rx={34} fill="url(#tn-down)" />
+                  <path d="M58,-20 q14,20 0,40" fill="none" stroke={INK} strokeWidth={4} opacity={0.5} />
+                </g>
+              );
+            }),
+          )}
+        </g>,
+      );
+    case "medal": {
+      const pop = interpolate(f, [0, 10, 14], [0, 1.1, 1], clamp);
+      return (
+        <g transform={`translate(${p.x * W},${OVER_Y + Math.sin(f / 13) * 14}) rotate(${Math.sin(f / 16) * 5}) scale(${pop * OVER_S})`}>
+          <circle cy={70} r={230} fill="#ffd98a" opacity={0.28} filter="url(#tn-b40)" style={{ mixBlendMode: "screen" }} />
+          <path d="M-70,-200 L70,-200 L34,10 L-34,10 Z" fill="#2f5fae" {...line} />
+          <path d="M-24,-200 L24,-200 L12,10 L-12,10 Z" fill="#f4f1ea" />
+          <path d={`${Array.from({ length: 10 }, (_, k) => {
+            const a = (k * Math.PI) / 5 - Math.PI / 2;
+            const r = k % 2 ? 62 : 128;
+            return `${k ? "L" : "M"}${(Math.cos(a) * r).toFixed(1)},${(96 + Math.sin(a) * r).toFixed(1)}`;
+          }).join(" ")} Z`} fill="#f2c230" {...line} />
+          <circle cy={96} r={46} fill="#ffe08a" stroke={INK} strokeWidth={5} />
+          <circle cy={96} r={128} fill="url(#tn-ballL)" opacity={0.35} />
+        </g>
+      );
+    }
     case "magnifier":
       return (
-        <g transform={`translate(${p.x * W + Math.sin(f / 14) * 70},${620 + Math.cos(f / 11) * 40}) rotate(-22)`}>
+        <g transform={`translate(${p.x * W + Math.sin(f / 14) * 70},${OVER_Y - 20 + Math.cos(f / 11) * 30}) rotate(-22) scale(${OVER_S})`}>
           <circle r={130} fill="rgba(200,235,255,0.22)" stroke={INK} strokeWidth={30} />
           <circle r={130} fill="none" stroke="#c9ccd9" strokeWidth={18} />
           <path d="M-90,-40 Q-60,-100 10,-106" fill="none" stroke="#fff" strokeWidth={12} strokeLinecap="round" opacity={0.7} />
@@ -1217,7 +1432,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const R = ROLE[a.role];
   const sleeve = a.role === "thief" ? "#22222e" : R.top;
   const sil = a.role === "shadow";
-  const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak" || a.pose === "carry";
+  const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak" || a.pose === "carry" || a.pose === "rescue";
   const moving = cyc && (travelling || (a.toX === undefined && a.toZ === undefined));
   const speed = a.pose === "run" ? 2.1 : a.pose === "sneak" ? 5.5 : 3.6;
   const ph = f / speed + i * 1.7;
@@ -1230,14 +1445,16 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const jump = a.pose === "cheer" ? -Math.abs(Math.sin(f / 5 + i)) * 52 : 0;
   const squash = a.pose === "cheer" ? 1 + Math.max(0, 0.06 - Math.abs(Math.sin(f / 5 + i)) * 0.3) : 1;
   const shake = a.pose === "shock" ? Math.sin(f * 1.7) * 4 : 0;
-  const lean = a.pose === "run" ? 16 : a.pose === "sneak" ? 20 : a.pose === "carry" ? 9 : a.pose === "shock" ? -9 : a.pose === "point" ? 3 : a.role === "elder" ? 7 : 0;
+  const lean = a.pose === "run" ? 16 : a.pose === "sneak" ? 20 : a.pose === "carry" ? 9 : a.pose === "rescue" ? 13 : a.pose === "shock" ? -9 : a.pose === "point" ? 3 : a.role === "elder" ? 7 : 0;
 
   const hip: V2 = { x: 0, y: -158 + crouch + bob };
   // 발(가까운 쪽 = A, 먼 쪽 = B)
   const footA: V2 = moving ? { x: sn * stride, y: -Math.max(0, cs) * lift } : { x: 24, y: 0 };
   const footB: V2 = moving ? { x: -sn * stride, y: -Math.max(0, -cs) * lift } : { x: -22, y: 0 };
-  const legA = ik({ x: 8, y: hip.y }, { x: footA.x, y: footA.y - 14 }, 86, 86, -1);
-  const legB = ik({ x: -8, y: hip.y }, { x: footB.x, y: footB.y - 14 }, 86, 86, -1);
+  // 서 있을 때는 다리를 거의 펴서(무릎이 굽어 엉거주춤해 보이던 것) 그린다
+  const seg = moving ? 86 : 75;
+  const legA = ik({ x: 8, y: hip.y }, { x: footA.x, y: footA.y - 14 }, seg, seg, -1);
+  const legB = ik({ x: -8, y: hip.y }, { x: footB.x, y: footB.y - 14 }, seg, seg, -1);
 
   // 윗몸 좌표계(엉덩이가 원점). 어깨·손
   const shA: V2 = { x: 34, y: -124 };
@@ -1275,6 +1492,12 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   if (a.pose === "carry") {
     hA = { x: -4, y: -150 };
     bA = -1;
+  }
+  if (a.pose === "rescue") {
+    hA = { x: 14, y: -26 };
+    hB = { x: -20, y: -10 };
+    bA = 1;
+    bB = 1;
   }
   if (a.pose === "think") {
     hA = { x: 44, y: -168 + Math.sin(f / 18) * 3 };
@@ -1324,7 +1547,21 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
           {/* 등에 멘 자루 */}
           {a.pose === "carry" ? (
             <g transform={`translate(-78,-20) rotate(${-14 + sn * 5})`}>
-              <Sack s={0.95} />
+              <Sack s={0.95} mark={a.role === "thief"} />
+            </g>
+          ) : null}
+          {/* 등에 업힌 사람(눈을 감고 기대어 있음) */}
+          {a.pose === "rescue" ? (
+            <g transform={`translate(-84,-62) rotate(${4 + sn * 2})`}>
+              <Limb p={[{ x: -6, y: 6 }, { x: 44, y: 40 }, { x: 30, y: 104 }]} w={30} color="#5a5f56" far />
+              <path d={TORSO} fill="#7a8072" {...line} />
+              <path d={TORSO} fill={shd} />
+              <g transform="translate(-14,-206) rotate(10)">
+                <circle r={66} fill="#e8bd94" {...line} strokeWidth={6} />
+                <circle r={66} fill={ball} />
+                <path d="M-68,-14 Q-62,-86 0,-88 Q62,-86 66,-22 Q10,-44 -68,-14 Z" fill="#4a3a2c" {...line} strokeWidth={5} />
+                <path d="M8,2 q10,8 20,0 M38,0 q9,7 17,-1" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" />
+              </g>
             </g>
           ) : null}
           {/* 먼 쪽 팔 */}
@@ -1543,6 +1780,15 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
                 })
               : null}
           </g>
+          {/* 업힌 사람의 팔이 어깨 너머로, 다리는 옆구리로 */}
+          {a.pose === "rescue" ? (
+            <g>
+              <Limb p={[{ x: -70, y: -168 }, { x: -6, y: -140 }, { x: 44, y: -96 }]} w={24} color="#7a8072" />
+              <circle cx={46} cy={-90} r={15} fill="#e8bd94" {...line} strokeWidth={5} />
+              <Limb p={[{ x: -76, y: -46 }, { x: 34, y: -30 }, { x: 20, y: 46 }]} w={30} color="#5a5f56" />
+              <ellipse cx={30} cy={60} rx={28} ry={14} fill="#2a2418" {...line} strokeWidth={5} />
+            </g>
+          ) : null}
           {/* 가까운 쪽 팔 */}
           <Limb p={[shA, armA[0], armA[1]]} w={28} color={sleeve} />
           <g transform={`translate(${armA[1].x},${armA[1].y})`}>
@@ -1604,8 +1850,8 @@ const Atmos: React.FC<{ place: ToonPlace; f: number; cam: Cam; L: Light }> = ({ 
 const Foreground: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
   const indoor = isIndoor(place);
   const sh = -cam.x * 3.4;
-  const col = place === "field-day" ? "#143a22" : place === "farm-dusk" ? "#1c0f1c" : place === "snow-mountain" ? "#dfe8f5" : place === "desert-day" ? "#7a5226" : place === "sea-day" ? "#6a5a36" : place === "city-day" ? "#2a2e3a" : "#04060f";
-  const bare = place === "snow-mountain" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night";
+  const col = place === "field-day" ? "#143a22" : place === "farm-dusk" ? "#1c0f1c" : place === "snow-mountain" ? "#dfe8f5" : place === "desert-day" ? "#7a5226" : place === "cliff-day" ? "#4a3a26" : place === "mountain-day" ? "#2f3a24" : place === "battlefield" ? "#171014" : place === "sea-day" ? "#6a5a36" : place === "city-day" ? "#2a2e3a" : "#04060f";
+  const bare = place === "snow-mountain" || place === "cliff-day" || place === "battlefield" || place === "mountain-day" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night";
   if (indoor) {
     return (
       <g filter="url(#tn-b18)" opacity={0.92}>
@@ -1646,7 +1892,14 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   // 카메라: 옆으로 흐르면서(깊이마다 다르게 움직여 입체로 보임) 천천히 다가간다
   const cam: Cam = { x: mode === "push" ? lerp(-12, 12, p) : (mode === "left" ? -1 : 1) * lerp(-62, 62, p) };
   const zoom = lerp(1.02, mode === "push" ? 1.16 : 1.09, ease(p));
-  const L = LIGHTS[spec.place];
+  const L0 = LIGHTS[spec.place];
+  const flip = !!spec.flip;
+  // 배경을 뒤집으면 빛도 반대쪽에서 온다
+  const L: Light = flip ? { ...L0, key: L0.key === "left" ? "right" : "left", bloom: L0.bloom ? { ...L0.bloom, x: W - L0.bloom.x } : undefined } : L0;
+  const bgCam: Cam = flip ? { x: -cam.x } : cam;
+  const shot = spec.zoom ?? 1;
+  // 가까이 잡을 때는 첫 인물 쪽으로
+  const ox = shot > 1.2 && spec.actors[0] ? Math.min(0.8, Math.max(0.2, 0.5 + (spec.actors[0].x - 0.5) * 1.5)) * 100 : 50;
   const indoor = isIndoor(spec.place);
   type Item = { z: number; el: React.ReactNode };
   const items: Item[] = [];
@@ -1662,9 +1915,11 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   const mag = (spec.props ?? []).filter((pr) => OVERLAY_PROPS.includes(pr.kind));
   return (
     <AbsoluteFill style={{ backgroundColor: "#070912" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ transform: `scale(${zoom})`, transformOrigin: "50% 46%" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ transform: `scale(${zoom * shot})`, transformOrigin: `${ox}% 46%` }}>
         <Defs />
-        {indoor ? <Indoor place={spec.place} f={f} cam={cam} /> : <Outdoor place={spec.place} f={f} cam={cam} />}
+        <g transform={flip ? `translate(${W},0) scale(-1,1)` : undefined}>
+          {indoor ? <Indoor place={spec.place} f={f} cam={bgCam} /> : <Outdoor place={spec.place} f={f} cam={bgCam} />}
+        </g>
         {items.map((it) => it.el)}
         <Atmos place={spec.place} f={f} cam={cam} L={L} />
         {/* 색 보정: 위는 차갑게·어둡게, 아래는 살짝 따뜻하게 */}

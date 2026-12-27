@@ -4,15 +4,15 @@
  */
 import { z } from "zod";
 
-export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day"] as const;
+export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day", "mountain-day", "cliff-day", "battlefield"] as const;
 export const TOON_INDOOR = ["room", "court", "office", "hospital", "prison"] as const;
 export const TOON_PLACES = [...TOON_OUTDOOR, ...TOON_INDOOR] as const;
 export const TOON_ROLES = ["man", "woman", "thief", "police", "judge", "detective", "worker", "shadow", "doctor", "soldier", "sailor", "elder", "child", "farmer", "pilot"] as const;
-export const TOON_POSES = ["stand", "walk", "run", "point", "shock", "carry", "cheer", "sneak", "think", "talk", "read", "wave"] as const;
+export const TOON_POSES = ["stand", "walk", "run", "point", "shock", "carry", "cheer", "sneak", "think", "talk", "read", "wave", "rescue"] as const;
 export const TOON_FACES = ["neutral", "scared", "angry", "happy", "sly", "sad"] as const;
 export const TOON_PROPS = [
   "train", "truck", "car", "ship", "boat", "plane", "moneybags", "signal", "house", "table", "desk", "tree", "rock", "tent",
-  "crate", "safe", "bed", "campfire", "lighthouse", "footprints", "magnifier", "question", "document", "clock",
+  "crate", "safe", "bed", "campfire", "lighthouse", "footprints", "medkit", "stretcher", "rope", "sandbags", "magnifier", "question", "document", "clock", "medal",
 ] as const;
 export const TOON_CAMS = ["right", "left", "push"] as const;
 
@@ -48,14 +48,20 @@ export interface ToonSpec {
   props?: ToonProp[];
   /** 카메라: 오른쪽/왼쪽으로 흐르기, 다가가기 */
   cam?: (typeof TOON_CAMS)[number];
+  /** 화면 크기: 1 = 넓게, 1.35 = 가까이(한 사람 중심) */
+  zoom?: number;
+  /** 배경 좌우 뒤집기 — 같은 장소가 이어질 때 반대쪽에서 본 느낌 */
+  flip?: boolean;
 }
 
 export const isIndoor = (p: ToonPlace) => (TOON_INDOOR as readonly string[]).includes(p);
 export const isSea = (p: ToonPlace) => p === "sea-day" || p === "sea-night";
 
 /** 화면 위에 떠 있는 소품(바닥에 놓이지 않음) */
-export const OVERLAY_PROPS: readonly ToonPropKind[] = ["magnifier", "question", "document", "clock"];
-const OUTDOOR_ONLY: readonly ToonPropKind[] = ["train", "truck", "car", "ship", "boat", "plane", "house", "tree", "rock", "tent", "campfire", "lighthouse", "signal", "footprints"];
+export const OVERLAY_PROPS: readonly ToonPropKind[] = ["magnifier", "question", "document", "clock", "medal"];
+const OUTDOOR_ONLY: readonly ToonPropKind[] = ["train", "truck", "car", "ship", "boat", "plane", "house", "tree", "rock", "tent", "campfire", "lighthouse", "signal", "footprints", "sandbags"];
+/** 인물 옆에 놓여야 보이는 작은 소품 */
+const SIDE_PROPS: readonly ToonPropKind[] = ["medkit", "rope", "stretcher", "sandbags", "crate", "moneybags", "safe", "campfire"];
 const INDOOR_ONLY: readonly ToonPropKind[] = ["table", "desk", "safe", "bed"];
 const SEA_ONLY: readonly ToonPropKind[] = ["ship", "boat", "lighthouse"];
 
@@ -98,6 +104,11 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
     const moves = toX !== undefined && Math.abs(toX - x) > 0.05;
     // 움직이는 동작인데 갈 곳이 없으면 제자리걸음이 되므로 서 있는 동작으로
     const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak";
+    // 짊어지거나 업고 가는 동작은 늘 앞으로 나아가게(제자리걸음 방지)
+    if ((a.pose === "rescue" || a.pose === "carry") && !moves) {
+      const sx = clampN(x, 0.2, 0.8);
+      return { role: a.role, x: sx, toX: sx > 0.5 ? sx - 0.3 : sx + 0.3, pose: a.pose, face: a.face };
+    }
     return { role: a.role, x: moves ? x : clampN(x, 0.1, 0.9), toX: moves ? toX : undefined, pose: cyc && !moves ? "stand" : a.pose, face: a.face };
   });
   // 제자리 인물끼리 너무 붙으면 벌린다
@@ -121,5 +132,41 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
     const toX = p.toX === undefined ? undefined : clampN(p.toX, -0.8, 1.8);
     props.push({ kind: p.kind, x, toX: toX !== undefined && Math.abs(toX - x) > 0.05 ? toX : undefined });
   }
+  // 바닥에 놓인 작은 소품이 인물 뒤에 숨지 않게 옆으로 비킨다
+  const near = (x: number) => Math.min(1, ...actors.flatMap((a) => (a.toX === undefined ? [a.x] : [a.toX])).map((ax) => Math.abs(ax - x)));
+  for (const p of props) {
+    if (!SIDE_PROPS.includes(p.kind) || p.toX !== undefined || near(p.x) >= 0.3) continue;
+    const free = [0.78, 0.22, 0.5].filter((x) => !props.some((q) => q !== p && !OVERLAY_PROPS.includes(q.kind) && Math.abs(q.x - x) < 0.25));
+    if (free.length) p.x = free.reduce((best, x) => (near(x) > near(best) + 0.02 ? x : best));
+  }
+  // 떠 있는 소품은 인물 머리에서 가장 먼 쪽으로(서류가 얼굴을 가리던 문제, 12/27)
+  for (const p of props) {
+    if (!OVERLAY_PROPS.includes(p.kind)) continue;
+    const gap = (x: number) => Math.min(1, ...actors.flatMap((a) => [a.x, a.toX ?? a.x]).map((ax) => Math.abs(ax - x)));
+    p.x = [0.76, 0.24, 0.5].reduce((best, x) => (gap(x) > gap(best) + 0.02 ? x : best));
+    p.toX = undefined;
+  }
   return { place, cam: shot.cam, actors, props };
+}
+
+/** 대본 어디에도 눈·겨울 이야기가 없으면 눈산을 쓰지 않는다(오키나와 전투가 눈밭으로 나온 일, 12/27) */
+const SNOW_RE = /눈\s?(보라|사태|덮|밭|길|속|더미|이 내|이 쌓|이 오)|설산|설원|폭설|겨울|한파|빙하|빙벽|얼음|영하|동상|얼어|히말라야|에베레스트|알프스|안나푸르나|K2|남극|북극|시베리아|스키|등반/;
+export const hasSnow = (text: string) => SNOW_RE.test(text);
+
+/**
+ * 같은 장소가 이어질 때 화면이 다 똑같아 보이지 않게: 넓게 → 가까이 → 중간으로 화면 크기를 돌리고,
+ * 세 컷마다 배경을 뒤집어 반대쪽에서 본 느낌을 준다(결정적).
+ */
+export function varyShots(specs: Array<ToonSpec | undefined>): void {
+  let run = 0;
+  let prev: ToonSpec | undefined;
+  for (const s of specs) {
+    if (!s) continue;
+    run = prev && prev.place === s.place ? run + 1 : 0;
+    const overlay = (s.props ?? []).some((p) => OVERLAY_PROPS.includes(p.kind));
+    const solo = s.actors.length === 1 && s.actors[0].toX === undefined;
+    s.zoom = run % 3 === 1 && solo && !overlay ? 1.36 : run % 3 === 2 && !overlay ? 1.14 : 1;
+    if (Math.floor(run / 3) % 2 === 1) s.flip = true;
+    prev = s;
+  }
 }

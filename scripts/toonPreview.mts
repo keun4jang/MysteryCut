@@ -36,11 +36,13 @@ const serveUrl = await bundle({
 const composition = await selectComposition({ serveUrl, id: "MysteryReel", inputProps });
 fs.mkdirSync(out, { recursive: true });
 if (flags.includes("video")) {
-  await renderMedia({ composition, serveUrl, codec: "h264", inputProps, outputLocation: `${out}/toon-full.mp4`, concurrency: 2 });
+  // FROM/TO(초)를 주면 그 구간만
+  const range = process.env.FROM ? ([Math.round(Number(process.env.FROM) * 30), Math.round(Number(process.env.TO) * 30)] as [number, number]) : undefined;
+  await renderMedia({ composition, serveUrl, codec: "h264", inputProps, frameRange: range, outputLocation: `${out}/toon-full.mp4`, concurrency: 2 });
 } else {
   // 컷마다 60% 지점 한 장
   let f = inputProps.thumbTitle ? THUMB_FRAMES : 0;
-  for (let i = 0; i < S.length; i++) {
+  for (let i = 0; i < Math.min(S.length, Number(process.env.MAXCUT ?? 99)); i++) {
     const d = Math.max(1, Math.round(S[i].durationInSeconds * 30));
     await renderStill({ composition, serveUrl, output: `${out}/s${String(i).padStart(2, "0")}.jpg`, inputProps, frame: f + Math.round(d * 0.6), imageFormat: "jpeg", jpegQuality: 70 });
     f += d + (i < S.length - 1 ? breathFramesAfter(S[i].emphasis, 30) : 0);

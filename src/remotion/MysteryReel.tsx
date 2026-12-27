@@ -1,5 +1,6 @@
 import React from "react";
 import { findVote } from "../lib/vote.js";
+import { OVERLAY_PROPS } from "../lib/toonSpec.js";
 import { ToonScene } from "./Toon.js";
 import { pickPunches, splitCaption, splitToCount, chunkAt, type Punch } from "../lib/punch.js";
 import {
@@ -210,7 +211,8 @@ const SegmentView: React.FC<{
   const { fps } = useVideoConfig();
   const grade = theme.grade;
   // 만화 장면(12/26 시험) — 있으면 사진·영상 대신 코드로 그린 만화를 깐다
-  const toon = seg.toon;
+  // 숫자 강조가 오른쪽 위에 박히는 컷에서는 떠 있는 소품(시계·서류 등)을 뺀다 — 서로 겹침
+  const toon = seg.toon && punch ? { ...seg.toon, props: (seg.toon.props ?? []).filter((p) => !OVERLAY_PROPS.includes(p.kind)) } : seg.toon;
 
   // 켄번즈 방향: 테마에 따라 확대/축소/교차 + 장면 내 샷별 크롭 변주
   const v = SHOT_VARIANTS[(seg.shot ?? 0) % SHOT_VARIANTS.length];
@@ -850,7 +852,7 @@ const VoteCard: React.FC<{ options: string[]; accent: string; high?: boolean }> 
   const opacity = interpolate(frame, [0, 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const lift = interpolate(frame, [0, 12], [24, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: high ? 285 : 362 }}>
+    <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", paddingTop: high ? 330 : 362 }}>
       <div
         style={{
           opacity,
@@ -887,7 +889,7 @@ const VoteCard: React.FC<{ options: string[]; accent: string; high?: boolean }> 
             >
               {k + 1}
             </div>
-            <div style={{ fontSize: 50, fontWeight: 800, lineHeight: 1.2, wordBreak: "keep-all" }}>{o}</div>
+            <div style={{ fontSize: o.length > 13 ? 42 : 50, fontWeight: 800, lineHeight: 1.2, wordBreak: "keep-all" }}>{o}</div>
           </div>
         ))}
         <div style={{ fontSize: 36, fontWeight: 600, marginTop: 20, textAlign: "center", color: "rgba(255,255,255,0.9)" }}>

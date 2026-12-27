@@ -4,7 +4,8 @@
  * 질문과 선택지가 두 문장에 나뉘어도 잡도록 다음 세그먼트를 이어 붙여 본다.
  */
 export function findVote(segments: Array<{ text: string }>): { start: number; options: string[] } | undefined {
-  const opt = "([^,.!?…·\\n]{1,16}?)";
+  // 12/27: 16자 제한 때문에 '끝까지 총을 거부하고 사람을 구한다'(19자)가 걸려 카드가 통째로 안 나왔다 → 28자
+  const opt = "([^,.!?…·\\n]{1,28}?)";
   const sep = "\\s*[,.]?\\s*(?:아니면\\s*|또는\\s*)?";
   const re = new RegExp(
     `1번[은는이가:]?\\s*${opt}${sep}2번[은는이가:]?\\s*${opt}(?:${sep}3번[은는이가:]?\\s*${opt})?\\s*(?:[,.!?…]|$|이라고|라고|일까|인가)`,

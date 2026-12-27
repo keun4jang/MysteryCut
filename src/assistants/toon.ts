@@ -1,5 +1,5 @@
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, OVERLAY_PROPS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, varyShots, OVERLAY_PROPS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -17,16 +17,18 @@ const SYSTEM = [
   "",
   `place — outdoor: ${TOON_OUTDOOR.join(", ")} / indoor: ${TOON_INDOOR.join(", ")}`,
   "  rail-night: railway at night. street-night / city-day: city street with buildings. farm-dusk: countryside at sunset. field-day: open grass field by day.",
-  "  forest-night: dark woods. snow-mountain: snowy mountains. sea-day / sea-night: shore with the sea behind. desert-day: sand dunes.",
+  "  forest-night: dark woods. snow-mountain: snow-covered mountains, ONLY when the story itself is about snow, ice or winter. sea-day / sea-night: shore with the sea behind. desert-day: sand dunes.",
+  "  mountain-day: rocky mountains without snow. cliff-day: foot of a tall steep rock cliff. battlefield: war front with smoke, sandbags and bare trees — use it for war and combat lines.",
+  "  Match climate and region: a tropical island, summer or desert story never has snow.",
   "  room: home interior at night. court: courtroom. office: office, police station, newsroom, laboratory, archive. hospital: hospital or clinic. prison: cell.",
   `role: ${TOON_ROLES.join(", ")}`,
   "  shadow = a dark faceless silhouette. Use shadow for any unknown person, any suspect, anyone not proven guilty by a court, and any person whose identity is the mystery.",
   "  thief = masked burglar; ONLY for robbers/thieves the narration itself states as the established perpetrators of a theft or robbery.",
   "  man / woman / elder / child / farmer / worker / sailor / pilot / soldier / doctor (also scientist) / police / detective (also investigator, reporter, researcher) / judge.",
-  `pose: ${TOON_POSES.join(", ")}  (walk, run, sneak need toX different from x; carry = carrying a sack; read = holding a paper; talk = explaining with a hand; think = hand on chin)`,
+  `pose: ${TOON_POSES.join(", ")}  (walk, run, sneak need toX different from x; carry = carrying a sack; read = holding a paper; talk = explaining with a hand; think = hand on chin; rescue = carrying another person on the back to safety, use it for saving, carrying or evacuating people)`,
   `face: ${TOON_FACES.join(", ")}`,
   `props: ${TOON_PROPS.join(", ")}`,
-  "  magnifier, question, document, clock float over the picture (at most one of them per shot). question = a big question mark for unanswered questions. document = a paper record/letter/report. clock = time passing or a time/date.",
+  "  magnifier, question, document, clock, medal float over the picture (at most one of them per shot, and only when the line really mentions such a thing). medal = an award or honour. medkit = first-aid bag, for bandages, medicine or treatment. stretcher = for carrying the wounded. rope = coil of rope. sandbags = war front. question = a big question mark for unanswered questions. document = a paper record/letter/report. clock = time passing or a time/date.",
   "  train, truck, car, plane, ship, boat can move with toX. ship, boat, lighthouse only at sea-day/sea-night. table, desk, safe, bed only indoors. footprints = tracks on the ground.",
   "",
   "Positions: x and toX are horizontal positions, 0 = left edge, 1 = right edge. A character entering starts at -0.2 or 1.2. A vehicle leaving ends at 1.6 or -0.6. Keep standing characters between 0.15 and 0.85 and at least 0.3 apart.",
@@ -37,6 +39,10 @@ const SYSTEM = [
   "- 1 to 3 actors per shot, 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
   "- When a line involves two sides (robbers and staff, police and suspect, doctor and patient, a speaker and a listener), draw both. About half of the shots should have 2 or 3 actors.",
   "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
+  "- When many lines in a row happen in the same place, do not repeat one person just standing: change who is there, the pose, and the object that the line mentions.",
+  "- Decide first which ONE role draws the main person of the story, and use that same role for that person in every shot from beginning to end. The viewer must recognise them. An army medic is a soldier in every shot, never a doctor.",
+  "- carry shows a heavy sack on the back: only for loot, mail, luggage or supplies in the line. For a person being carried use rescue.",
+  "- document only for a paper, letter, record or report in the line. Never use it for other objects.",
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
   "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, forest-night, sea-night, room) until the narration moves to another day.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
@@ -55,10 +61,12 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     temperature: 0.6,
     maxRetries: 2,
   });
+  const snowy = hasSnow(`${idea.title} ${segments.map((s) => s.text).join(" ")}`);
   const byIndex = new Map<number, ToonSpec>();
   for (const shot of res.shots) {
     const i = Math.round(shot.i);
     if (i < 0 || i >= segments.length || byIndex.has(i)) continue;
+    if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
     const spec = sanitizeToon(shot);
     if (!spec.actors.length && !(spec.props ?? []).length) continue;
     byIndex.set(i, spec);
@@ -97,6 +105,16 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     seg.toon = spec;
     applied++;
   });
+  varyShots(segments.map((s) => s.toon));
+  // 투표 카드 구간: 가까이 잡지 않고 인물을 조금 작게 그려 카드가 머리를 덮지 않게
+  if (voteStart !== undefined) {
+    for (const s of segments.slice(voteStart)) {
+      if (!s.toon) continue;
+      s.toon.zoom = 1;
+      s.toon.cam = s.toon.cam === "push" ? "right" : s.toon.cam;
+      for (const a of s.toon.actors) a.scale = 0.84;
+    }
+  }
   const places = [...new Set([...byIndex.values()].map((s) => s.place))].join(", ");
   console.log(`   🎞️  만화 ${applied}/${segments.length}컷 (장소: ${places})`);
   return applied;
