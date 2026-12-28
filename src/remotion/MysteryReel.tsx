@@ -653,8 +653,24 @@ const ThumbnailCard: React.FC<{
   };
   const whole = given.join(" ");
   const expanded = given.flatMap(splitMid);
+  // 12/28 주간 점검: 두 줄에 안 들어가는 긴 제목은 줄마다 따로 나누다 '총을 들지 / 않고 / 75명을 /
+  // 구한 병사'(4줄), '돌아오지 않는 / 주인을 / 10년 동안'처럼 외톨이 낱말이 생겼다(2주 연속).
+  // 제목 전체를 세 줄로 고르게(가장 긴 줄이 가장 짧게) 나눈다.
+  const balanced3 = (t: string): string[] | null => {
+    const words = t.split(/\s+/).filter(Boolean);
+    if (words.length < 3) return null;
+    let best: string[] | null = null;
+    const worst = (ls: string[]) => Math.max(...ls.map((p) => p.length));
+    for (let a = 1; a < words.length - 1; a++)
+      for (let b = a + 1; b < words.length; b++) {
+        const tri = [words.slice(0, a).join(" "), words.slice(a, b).join(" "), words.slice(b).join(" ")];
+        if (!best || worst(tri) < worst(best)) best = tri;
+      }
+    return best;
+  };
   const two = expanded.length > 2 ? balanced2(whole) : null;
-  const lines = two ?? (expanded.length <= 4 ? expanded : given);
+  const three = !two && expanded.length > 2 ? balanced3(whole) : null;
+  const lines = two ?? three ?? (expanded.length <= 4 ? expanded : given);
   const longest = Math.max(...lines.map((l) => l.length), 1);
   // 가장 긴 줄이 한 줄에 들어가는 크기(글자당 약 1em, 칸 폭 760px 기준), 84~160px
   const fontSize = Math.max(84, Math.min(160, Math.floor(760 / longest)));
