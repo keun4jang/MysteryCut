@@ -5167,6 +5167,28 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Desmond_Doss",
       "visual": "toon",
       "captionTest": "control"
+    },
+    {
+      "caseKey": "taung-child-1924",
+      "title": "인류학의 상식을 뒤집은 1924년의 작은 두개골",
+      "premise": "유럽 중심의 인류학 정설을 뒤집고 아프리카가 인류의 발상지임을 증명한 발견이었죠.",
+      "at": "2026-12-29",
+      "hashtags": [
+        "인류학",
+        "화석",
+        "역사속미스터리",
+        "남아프리카",
+        "고고학",
+        "실화",
+        "인류의기원",
+        "과학사"
+      ],
+      "angle": "'뒤집힌 상식'",
+      "format": "short",
+      "videoId": "RYWRxImzXJg",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Taung_Child",
+      "visual": "photo",
+      "captionTest": "noEn"
     }
   ]
 }
