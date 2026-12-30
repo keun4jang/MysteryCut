@@ -5189,6 +5189,28 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Taung_Child",
       "visual": "photo",
       "captionTest": "noEn"
+    },
+    {
+      "caseKey": "crown-prince-sohyeon-death-1645",
+      "title": "시신은 검은빛으로 물들어 있었다, 소현세자의 죽음을 둘러싼 풀리지 않은 기록",
+      "premise": "청나라에서 8년간의 볼모 생활을 마치고 귀국한 소현세자가 불과 두 달 만에 급사한 미스터리한 사건이다. 《조선왕조실록》에는 시신의 이목구비에서 피가 흘러나오고 온몸이 검은빛을 띠어 마치 약물에 중독되어 숨진 사람 같았다는 섬뜩한 정황이 공식 기록으로 남아있다.",
+      "at": "2026-12-30",
+      "hashtags": [
+        "소현세자",
+        "인조",
+        "소현세자의문사",
+        "조선왕조실록",
+        "승정원일기",
+        "민회빈강씨",
+        "소용조씨",
+        "이형익",
+        "봉림대군",
+        "역사추적"
+      ],
+      "format": "longform",
+      "videoId": "DOiLXWTg3Aw",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%86%8C%ED%98%84%EC%84%B8%EC%9E%90",
+      "mode": "single"
     }
   ]
 }
