@@ -5211,6 +5211,28 @@
       "videoId": "DOiLXWTg3Aw",
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%86%8C%ED%98%84%EC%84%B8%EC%9E%90",
       "mode": "single"
+    },
+    {
+      "caseKey": "operation-thunderbolt-1976",
+      "title": "비행기 납치범들이 점령한 공항에 특공대가 나타났다",
+      "premise": "팔레스타인 무장 세력에게 납치되어 우간다 엔테베 공항에 인질로 갇힌 항공기 승객들을 구하기 위해, 이스라엘 특수부대가 과감한 기습 구출 작전을 감행하여 대다수의 인질을 안전하게 구출해 낸 감동적인 실제 구출 작전이다.",
+      "at": "2026-12-31",
+      "hashtags": [
+        "실화",
+        "감동실화",
+        "역사",
+        "구조작전",
+        "엔테베",
+        "사건기록",
+        "특수부대",
+        "세계사"
+      ],
+      "angle": "'감동 실화(선과 악)'",
+      "format": "short",
+      "videoId": "A8_UfkN9Brk",
+      "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%97%94%ED%85%8C%EB%B2%A0_%EC%9E%91%EC%A0%84",
+      "visual": "photo",
+      "captionTest": "noEn"
     }
   ]
 }
