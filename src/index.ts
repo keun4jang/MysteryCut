@@ -20,7 +20,7 @@ import {
   isDuplicate,
   appendPost,
 } from "./assistants/history.js";
-import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, captionTestArm, toonTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
+import { pickStylePack, isWarmStoryDay, isWarmAngle, titleTestArm, captionTestArm, instagramSeriesFooter, TWIST_TITLE_STYLE, TWIST_HOOK_STYLE } from "./lib/variety.js";
 import { verifyFacts, type FactItem } from "./lib/factcheck.js";
 import { reviewDesign } from "./assistants/artDirector.js";
 import { deriveGrade, gradeColors } from "./lib/grade.js";
@@ -281,10 +281,11 @@ async function main() {
     }
   }
 
-  // 12/27~ 움직이는 만화 시험(10편, 만화·사진 반반). TOON=1 이면 늘 만화, TOON=0 이면 늘 사진.
+  // 12/27~ 움직이는 만화. TOON=0 이면 사진.
   // 실패해도 게시는 계속(사진 그대로). 실제 자료 컷은 그대로 두고 나머지를 만화로 바꾼다.
-  const toonArm = process.env.TOON === "1" ? "toon" : process.env.TOON === "0" ? "photo" : toonTestArm(history.posts);
-  if (toonArm) console.log(`   🧪 만화 시험: ${toonArm === "toon" ? "움직이는 만화" : "사진(기존)"}`);
+  // 1/1 사장님 결정 "전부 만화로 가자" — 만화·사진 반반 시험은 3편째에서 끝내고 모든 쇼츠를 만화로.
+  const toonArm = process.env.TOON === "0" ? "photo" : "toon";
+  console.log(`   🎞️  화면 방식: ${toonArm === "toon" ? "움직이는 만화" : "사진"}`);
   if (toonArm === "toon") {
     console.log("④-d 움직이는 만화 장면 설계(Gemini)...");
     try {

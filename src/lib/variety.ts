@@ -143,19 +143,6 @@ export function captionTestArm(posts: Array<{ at: string; format?: string }>): "
   return n % 4 === 0 || n % 4 === 3 ? "noEn" : "control";
 }
 
-/**
- * 쇼츠 '움직이는 만화' 시험(12/27 사장님 승인): 이날부터 10편을 만화·사진 반반(A-B-B-A)으로 올려 조회수를 비교한다.
- * 만화 = 사진 자료화면 대신 코드로 그린 3D 느낌 2D 만화(src/assistants/toon.ts). 이력의 visual 로 구분.
- * 10편이 끝나면 undefined — 그때 결과를 보고 기본값을 정한다(그전까지 시험 밖 편은 사진).
- */
-export const TOON_TEST_START = "2026-12-27";
-export const TOON_TEST_SIZE = 10;
-export function toonTestArm(posts: Array<{ at: string; format?: string }>): "toon" | "photo" | undefined {
-  const n = posts.filter((p) => p.format === "short" && p.at >= TOON_TEST_START).length;
-  if (n >= TOON_TEST_SIZE) return undefined;
-  return n % 4 === 0 || n % 4 === 3 ? "toon" : "photo";
-}
-
 /** 인스타 캡션 꼬리말 — 시리즈 번호와 팔로우 이유(다음 편이 언제 오는지) */
 export function instagramSeriesFooter(posts: Array<{ at: string; format?: string }>, warm: boolean): string {
   const no = posts.filter((p) => p.format === "short" && p.at >= SHORTS_SERIES_START).length + 1;
