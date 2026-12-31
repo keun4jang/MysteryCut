@@ -45,18 +45,30 @@ export async function renderReel(
   });
 
   const outputLocation = path.join(config.paths.out, outFile);
-  await renderMedia({
-    composition,
-    serveUrl,
-    codec: "h264",
-    outputLocation,
-    inputProps,
-    // 용량↓·속도↑ (인스타 업로드용으로 적당한 화질)
-    crf: 24,
-    x264Preset: "veryfast",
-    jpegQuality: 80,
-    concurrency: null, // 사용 가능한 코어 자동 활용
-  });
+  // 만화 장면은 흐림 효과가 많아 창 하나가 무겁다. 코어 수만큼 띄우면 크롬이 죽는다(1/1 시험 'Page crashed!').
+  // 만화는 2개로 시작하고, 그래도 죽으면 하나로 다시 뽑는다 — 렌더 한 번 실패로 그날 게시를 잃지 않게.
+  const toon = inputProps.segments.some((s) => s.toon);
+  const attempts: Array<number | null> = toon ? [2, 1] : [null, 2];
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      await renderMedia({
+        composition,
+        serveUrl,
+        codec: "h264",
+        outputLocation,
+        inputProps,
+        // 용량↓·속도↑ (인스타 업로드용으로 적당한 화질)
+        crf: 24,
+        x264Preset: "veryfast",
+        jpegQuality: 80,
+        concurrency: attempts[i], // null = 사용 가능한 코어 자동 활용
+      });
+      break;
+    } catch (e) {
+      if (i === attempts.length - 1) throw e;
+      console.warn(`   ⚠️ 렌더 실패(동시 ${attempts[i] ?? "자동"}) — 동시 ${attempts[i + 1]}개로 다시: ${e instanceof Error ? e.message : e}`);
+    }
+  }
 
   return outputLocation;
 }

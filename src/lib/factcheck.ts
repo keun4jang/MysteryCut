@@ -62,6 +62,11 @@ async function findIssues(items: FactItem[], sourceText: string, caseTitle: stri
   }
 }
 
+/** 교정문 앞에 딸려 온 줄 표시('[s20/en] …')를 뗀다 — 그대로 두면 자막에 나오고 성우가 읽는다(1/1 시험에서 발견). */
+export function stripItemTag(t: string): string {
+  return t.replace(/^\s*\[(?:s\d+|title|thumb|hook|caption|c\d+)[^\]\n]{0,20}\]\s*/i, "");
+}
+
 /** 원고를 검증·교정한다. 통과(또는 검사 불가)면 true, 고친 뒤에도 틀린 줄이 남으면 false. */
 export async function verifyFacts(
   items: FactItem[],
@@ -84,7 +89,10 @@ export async function verifyFacts(
   for (const issue of first) {
     const it = byId.get(issue.id)!;
     // 교정문이 연령제한 낱말을 되살리면 다시 중립화한다(10/31 드라이런: 중립화한 '의문의 죽음'을 사실 교정이 '자살'로 되돌림)
-    const soft = (t?: string) => (t && findSensitiveTerms([t]).length ? softenText(t) : t);
+    const soft = (raw?: string) => {
+      const t = raw && stripItemTag(raw);
+      return t && findSensitiveTerms([t]).length ? softenText(t) : t;
+    };
     const fix = soft(issue.fix)!;
     console.log(`  ✏️  사실 교정 [${issue.id}] "${it.text}" → "${fix}" (${issue.problem})`);
     it.apply(fix, soft(issue.fixEn));

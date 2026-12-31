@@ -24,6 +24,8 @@ import { vetCommonsFile, folderMatchesCase, type CommonsFile } from "../src/assi
 import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
+import { stripItemTag } from "../src/lib/factcheck.js";
+import { structureIssues } from "../src/assistants/structureEdit.js";
 
 let failed = 0;
 const check = (name: string, cond: boolean, detail = "") => {
@@ -283,6 +285,17 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("사장님 자료 폴더: '시모야마' ↔ '시모야마 사건'", folderMatchesCase("시모야마", ["시모야마 사건", "shimoyama-incident-1949"]));
   check("사장님 자료 폴더: 다른 사건은 안 맞음", !folderMatchesCase("미타카 사건", ["시모야마 사건", "shimoyama-incident-1949"]));
   check("사장님 자료 폴더: 2자 이하 이름은 무시", !folderMatchesCase("사건", ["시모야마 사건"]));
+}
+
+{
+  const body = Array.from({ length: 24 }, (_, i) => ({ text: `본문 문장 ${"가".repeat(22)}${i % 2 ? "요." : "죠."}` }));
+  const vote = { text: "작전은 어땠을까요. 1번 무모했다, 2번 최선이었다." };
+  const ok = [{ text: "불 꺼진 공항에 군용기 한 대가 내려앉았어요." }, ...body, vote, { text: "그날 활주로의 불은 끝내 켜지지 않았어요." }];
+  check("구성: 정상 대본 합격", !structureIssues(ok).length, structureIssues(ok).join(" / "));
+  check("구성: 날짜로 시작하면 불합격(12/31 편)", structureIssues([{ text: "1976년 6월 27일이었어요." }, ...ok.slice(1)]).some((x) => x.includes("날짜")));
+  check("구성: 마지막에 또 부탁하면 불합격", structureIssues([...ok.slice(0, -1), { text: "아는 분은 댓글로 알려주세요." }]).some((x) => x.includes("부탁")));
+  check("사실 교정문의 줄 표시 제거", stripItemTag("[s20/en] 인질을 구조했어요.") === "인질을 구조했어요." && stripItemTag("[단독] 기사") === "[단독] 기사");
+  check("구성: 투표 없으면 불합격", structureIssues(ok.filter((x) => x !== vote)).some((x) => x.includes("1번")));
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

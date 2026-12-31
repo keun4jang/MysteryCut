@@ -146,6 +146,8 @@ async function generateText(
   temperature: number,
   jsonSchema: Record<string, unknown>,
   images: InlineImage[] = [],
+  /** 이 호출만 먼저 시도할 모델. 기록(다음 호출의 기본 모델)은 바꾸지 않는다 */
+  preferModel?: string,
 ): Promise<string> {
   const user = images.length
     ? [{ role: "user", parts: [{ text: userText }, ...images.map((inlineData) => ({ inlineData }))] }]
@@ -171,6 +173,7 @@ async function generateText(
     const preferred = persisted ? [persisted] : await discoverFlashModel();
     candidates = [...preferred, ...MODEL_CANDIDATES];
   }
+  if (preferModel) candidates = [preferModel, ...candidates];
   candidates = candidates.filter((v, i, a) => !!v && a.indexOf(v) === i);
   const dead = new Set<string>(); // 404(존재하지 않음) 모델은 이후 라운드에서 건너뜀
 
@@ -204,11 +207,15 @@ async function generateText(
             },
           });
         }
-        if (workingModel !== model) {
-          workingModel = model;
-          console.log(`  🤖 Gemini 모델: ${model}`);
+        if (preferModel) {
+          console.log(`  🤖 Gemini 모델(이 단계만): ${model}`);
+        } else {
+          if (workingModel !== model) {
+            workingModel = model;
+            console.log(`  🤖 Gemini 모델: ${model}`);
+          }
+          await persistGeminiModel(model).catch(() => {});
         }
-        await persistGeminiModel(model).catch(() => {});
         // 잘리거나(MAX_TOKENS) 차단된(SAFETY 등) 응답을 성공으로 반환하면
         // JSON.parse 단계에서야 실패가 드러나 원인을 알 수 없고, generateStructured
         // 가 '똑같은 요청'을 최대 3번 반복해 무료 일일 한도만 태운다(실측: 감사에서
@@ -327,6 +334,7 @@ export async function generateStructured<S extends z.ZodType>(opts: {
   temperature?: number;
   maxRetries?: number;
   images?: InlineImage[];
+  preferModel?: string;
 }): Promise<z.infer<S>> {
   const { schema, system, user, temperature = 1.1, maxRetries = 2, images = [] } = opts;
   const sys =
@@ -350,6 +358,7 @@ export async function generateStructured<S extends z.ZodType>(opts: {
         recited ? Math.min(2, temperature + 0.2) : temperature,
         jsonSchema,
         images,
+        opts.preferModel,
       );
     } catch (e) {
       if (/finishReason=RECITATION/.test(String(e)) && attempt < tries) {

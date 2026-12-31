@@ -10,6 +10,7 @@ import { attachBroll } from "./assistants/broll.js";
 import { gatherRealMedia, placeRealMedia, withRealMediaCredits } from "./assistants/realMedia.js";
 import { attachAnimalArt } from "./assistants/animalArt.js";
 import { attachToon } from "./assistants/toon.js";
+import { editStructure } from "./assistants/structureEdit.js";
 import { renderReel } from "./render.js";
 import { publishReel } from "./assistants/publisher.js";
 import { publishYouTube } from "./assistants/youtubePublisher.js";
@@ -170,7 +171,7 @@ async function main() {
 
   // 완성 원고를 원문과 한 줄씩 대조해 틀린 사실을 고친다(10/17 '총리'(실제 국철 총재)·'시속 수백 킬로' 통과 사례).
   // 고친 뒤에도 틀린 줄이 남으면 그날은 게시하지 않는다.
-  const factItems: FactItem[] = [
+  const factItems = (): FactItem[] => [
     { id: "title", text: idea.title, apply: (f) => { idea.title = f; script.title = f; } },
     { id: "thumb", text: idea.thumbTitle, apply: (f) => { idea.thumbTitle = f; } },
     { id: "hook", text: idea.hook, apply: (f) => { idea.hook = f; } },
@@ -182,7 +183,24 @@ async function main() {
     })),
   ];
   const sourceText = sources.map((d) => `[${d.title}]\n${d.extract}`).join("\n\n");
-  if (!(await verifyFacts(factItems, sourceText, probe.title))) {
+  // 1/1~ 처음·중간·끝 구성 다듬기(제목이 약속한 장면을 5초 안에, 부탁은 하나). 새로 쓴 대본이 사실 검증에
+  // 걸리면 다듬기 전 대본·제목으로 되돌려 다시 검증한다 — 이 단계 때문에 그날 게시가 멈추면 안 된다.
+  let factsOk = false;
+  if (process.env.STRUCTURE_EDIT !== "0") {
+    const backup = structuredClone({ idea, segments: script.segments, title: script.title, caption: metadata.caption, captionEn: metadata.captionEn });
+    try {
+      if (await editStructure(idea, script, sourceText)) factsOk = await verifyFacts(factItems(), sourceText, probe.title, { failClosed: true });
+    } catch (e) {
+      console.warn(`   ⚠️ 구성 다듬기 실패: ${e instanceof Error ? e.message : e}`);
+    }
+    if (!factsOk) {
+      console.log("   ↩︎ 다듬기 전 대본으로 진행");
+      Object.assign(idea, backup.idea);
+      Object.assign(script, { segments: backup.segments, title: backup.title });
+      Object.assign(metadata, { caption: backup.caption, captionEn: backup.captionEn });
+    }
+  }
+  if (!factsOk && !(await verifyFacts(factItems(), sourceText, probe.title))) {
     throw new Error(`원고 사실 검증 실패 — 교정 후에도 원문과 어긋난 줄이 남음(${idea.caseKey}). 틀린 내용을 내보내지 않으려고 중단합니다.`);
   }
 
@@ -455,6 +473,8 @@ function parseArgs(argv: string[]) {
     if (a.startsWith("--only=")) args.only = a.slice("--only=".length);
     else if (a.startsWith("--seed=")) args.seed = a.slice("--seed=".length);
     else if (a === "--no-publish") args.publish = false;
+    // 모르는 옵션을 그냥 넘기면 '--only ideate'(= 빠짐)가 전체 게시로 돌아간다(1/1 실제로 발생) — 바로 멈춘다
+    if (!/^--(only=|seed=|no-publish$)/.test(a)) throw new Error(`모르는 옵션: ${a} (--only=ideate, --no-publish, --seed=… 만 가능)`);
   }
   if (!args.seed) args.seed = undefined;
   return args;
