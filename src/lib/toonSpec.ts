@@ -34,6 +34,8 @@ export interface ToonActor {
   pose: ToonPose;
   face?: ToonFace;
   scale?: number;
+  /** 1960년 이전 이야기: 안전모·형광 조끼 대신 납작모자·조끼 */
+  old?: boolean;
 }
 export interface ToonProp {
   kind: ToonPropKind;

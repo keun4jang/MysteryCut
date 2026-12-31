@@ -1366,7 +1366,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
 
 const TORSO = "M-46,10 L-54,-112 Q-54,-144 -24,-144 L24,-144 Q54,-144 54,-112 L46,10 Q0,26 -46,10 Z";
 
-type Hat = "beanie" | "cap" | "wig" | "fedora" | "helmet" | "bun" | "hair" | "sailor" | "none";
+type Hat = "flat" | "beanie" | "cap" | "wig" | "fedora" | "helmet" | "bun" | "hair" | "sailor" | "none";
 interface RoleLook {
   top: string;
   pants: string;
@@ -1429,7 +1429,9 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const xN = lerp(a.x, a.toX ?? a.x, t);
   const travelling = (a.toX !== undefined || a.toZ !== undefined) && t < 1;
   const dir = a.toX !== undefined ? Math.sign(a.toX - a.x) || 1 : a.x > 0.5 ? -1 : 1;
-  const R = ROLE[a.role];
+  // 1960년 이전의 일꾼: 납작모자·조끼·셔츠
+  const oldWorker = !!a.old && a.role === "worker";
+  const R: RoleLook = oldWorker ? { ...ROLE.worker, top: "#d8d0bc", pants: "#4a4038", hat: "flat", hatColor: "#5d5143" } : ROLE[a.role];
   const sleeve = a.role === "thief" ? "#22222e" : R.top;
   const sil = a.role === "shadow";
   const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak" || a.pose === "carry" || a.pose === "rescue";
@@ -1588,7 +1590,17 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
             {a.role === "thief"
               ? [0, 1, 2, 3, 4].map((k) => <rect key={k} x={-70} y={-136 + k * 32} width={140} height={15} fill="#22222e" />)
               : null}
-            {a.role === "worker" ? (
+            {oldWorker ? (
+              <g>
+                <path d="M-46,10 L-54,-112 Q-54,-144 -30,-144 L2,-66 L34,-144 Q54,-144 54,-112 L46,10 Q0,26 -46,10 Z" fill="#5a4636" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+                <path d="M2,-66 L2,16" stroke={INK} strokeWidth={4} />
+                {[-46, -20, 4].map((y) => (
+                  <circle key={y} cx={12} cy={y} r={4.5} fill="#d9b36c" />
+                ))}
+                <path d="M-40,-34 h26 M20,-34 h22" stroke="#2c211a" strokeWidth={5} strokeLinecap="round" />
+              </g>
+            ) : null}
+            {a.role === "worker" && !oldWorker ? (
               <g fill="#f4f0c0">
                 <rect x={-70} y={-70} width={140} height={15} />
                 <rect x={-34} y={-150} width={14} height={170} />
@@ -1754,6 +1766,14 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
                 <path d="M-62,-58 Q-66,-140 0,-132 Q66,-140 62,-58 Z" fill={ball} />
                 <rect x={-62} y={-78} width={124} height={18} fill="#2a1c12" />
                 <path d="M-124,-52 Q0,-82 132,-50 Q110,-28 0,-34 Q-110,-28 -124,-52 Z" fill={R.hatColor ? tone(R.hatColor, 0.12) : "#7d5a30"} {...line} />
+              </g>
+            ) : null}
+            {R.hat === "flat" ? (
+              <g>
+                <path d="M-84,-4 Q-94,-60 -60,-70 L40,-66 Q10,-52 -30,-44 Q-62,-34 -70,14 Z" fill="#4a3426" {...line} />
+                <path d="M-96,-42 Q-104,-116 -10,-122 Q84,-120 92,-58 Q128,-52 132,-36 Q90,-42 50,-42 Q-30,-52 -96,-42 Z" fill={R.hatColor} {...line} />
+                <path d="M-84,-58 Q0,-74 90,-58" fill="none" stroke={INK} strokeWidth={4} opacity={0.6} />
+                <path d="M-70,-88 Q-40,-112 0,-112" fill="none" stroke="#fff" strokeWidth={6} opacity={0.22} strokeLinecap="round" />
               </g>
             ) : null}
             {R.hat === "helmet" ? (

@@ -106,6 +106,9 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     applied++;
   });
   varyShots(segments.map((s) => s.toon));
+  // 이야기에서 가장 많이 나온 시대가 1960년 이전이면 옛날 옷(1939년 목수가 안전모·형광 조끼를 입고 나온 일, 1/1)
+  const years = [...`${idea.title} ${idea.hook ?? ""} ${segments.map((s) => s.text).join(" ")}`.matchAll(/(\d{3,4})년(?!\s*(?:동안|간|만|전|뒤|후|넘게|째|이나))/g)].map((m) => Number(m[1])).filter((y) => y > 500 && y < 2100);
+  if (years.length && Math.min(...years) < 1960) for (const s of segments) for (const a of s.toon?.actors ?? []) a.old = true;
   // 투표 카드 구간: 가까이 잡지 않고 인물을 조금 작게 그려 카드가 머리를 덮지 않게
   if (voteStart !== undefined) {
     for (const s of segments.slice(voteStart)) {

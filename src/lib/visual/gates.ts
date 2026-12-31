@@ -223,6 +223,12 @@ const EN_NUM: Record<number, string> = {
   15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
   30: "thirty", 40: "forty", 50: "fifty", 100: "hundred", 1000: "thousand",
 };
+const EN_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** 원고의 'N월' 이 원문에 영어 달 이름으로만 있으면(November → 11월) 있는 숫자로 본다(1/1 시험에서 멀쩡한 대본을 6번 버림). 대소문자를 봐서 조동사 may 와 섞이지 않게 */
+export function monthInSource(value: number, sourceText: string): boolean {
+  const m = EN_MONTHS[value - 1];
+  return !!m && new RegExp(`\\b${m[0].toUpperCase()}${m.slice(1)}\\b`).test(sourceText);
+}
 export function numberInSource(value: number, sourceText: string): boolean {
   const t = normalizeNumbers(sourceText);
   if (numberInQuote(value, undefined, t)) return true;

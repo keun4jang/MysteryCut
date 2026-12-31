@@ -25,7 +25,7 @@ import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
 import { stripItemTag } from "../src/lib/factcheck.js";
-import { structureIssues } from "../src/assistants/structureEdit.js";
+import { structureIssues, dropKnownMonths } from "../src/assistants/structureEdit.js";
 
 let failed = 0;
 const check = (name: string, cond: boolean, detail = "") => {
@@ -281,6 +281,7 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("실제 자료: 시신·처형 사진 제외", why(file({ meta: { ImageDescription: "The corpse found near the tracks" } })) === "보기 힘든 자료");
   check("실제 자료: 생존 인물 가능성 제외", why(file({ meta: { Categories: "1975 births|Living people" } })) === "생존 인물 가능성");
   check("실제 자료: 초상권 경고 제외", why(file({ meta: { Restrictions: "personality" } })) === "생존 인물 가능성");
+  check("실제 자료: 나치 관련 제외", why(file({ title: "File:Adolf Hitler vor Feldherrenhalle.jpg" })) === "나치 관련 사진");
   check("실제 자료: 깃발·로고 제외", why(file({ title: "File:Flag of Japan.svg.png" })) === "장식 파일");
   check("사장님 자료 폴더: '시모야마' ↔ '시모야마 사건'", folderMatchesCase("시모야마", ["시모야마 사건", "shimoyama-incident-1949"]));
   check("사장님 자료 폴더: 다른 사건은 안 맞음", !folderMatchesCase("미타카 사건", ["시모야마 사건", "shimoyama-incident-1949"]));
@@ -295,6 +296,7 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("구성: 날짜로 시작하면 불합격(12/31 편)", structureIssues([{ text: "1976년 6월 27일이었어요." }, ...ok.slice(1)]).some((x) => x.includes("날짜")));
   check("구성: 마지막에 또 부탁하면 불합격", structureIssues([...ok.slice(0, -1), { text: "아는 분은 댓글로 알려주세요." }]).some((x) => x.includes("부탁")));
   check("사실 교정문의 줄 표시 제거", stripItemTag("[s20/en] 인질을 구조했어요.") === "인질을 구조했어요." && stripItemTag("[단독] 기사") === "[단독] 기사");
+  check("영어 달 이름 = N월", dropKnownMonths("1939년 11월 8일", "On 8 November 1939").trim() === "1939년  8일" && dropKnownMonths("5월", "he may go") === "5월");
   check("구성: 투표 없으면 불합격", structureIssues(ok.filter((x) => x !== vote)).some((x) => x.includes("1번")));
 }
 

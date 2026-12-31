@@ -183,6 +183,8 @@ export function vetCommonsFile(f: CommonsFile): { ok: true; license: string; art
   const text = [f.title, stripHtml(meta.ImageDescription?.value), meta.Categories?.value ?? "", stripHtml(meta.ObjectName?.value)].join(" ");
   const restrictions = (meta.Restrictions?.value ?? "").toLowerCase();
   if (CHILD_RE.test(text)) return { ok: false, why: "아동" };
+  // 나치 상징·지도부 사진은 광고 제한·신고 위험(1/1 시험에서 경례·깃발 사진이 들어옴)
+  if (/hitler|himmler|goebbels|heydrich|\bnazi|nsdap|swastika|hakenkreuz|waffen-ss/i.test(text)) return { ok: false, why: "나치 관련 사진" };
   if (GORY_RE.test(text)) return { ok: false, why: "보기 힘든 자료" };
   if (LIVING_RE.test(text) || restrictions.includes("personality")) return { ok: false, why: "생존 인물 가능성" };
   if (restrictions.includes("trademark")) return { ok: false, why: "상표" };
