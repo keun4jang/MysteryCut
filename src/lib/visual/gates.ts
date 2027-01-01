@@ -196,6 +196,7 @@ const KO_COUNTER = "명|개|장|번|년|달|시간|구|통|건|줄|점|병|잔|�
 function normalizeNumbers(text: string): string {
   return text
     .replace(/([0-9]),(?=[0-9]{3})/g, "$1")
+    .replace(/(?<![0-9.])0+(?=[0-9])/g, "")
     .replace(/([0-9]+)\s*만\s*([0-9]+)\s*천/g, (_, a, b) => String(Number(a) * 10000 + Number(b) * 1000))
     .replace(/([0-9]+)\s*만/g, (_, a) => String(Number(a) * 10000))
     .replace(/([0-9]+)\s*천/g, (_, a) => String(Number(a) * 1000));

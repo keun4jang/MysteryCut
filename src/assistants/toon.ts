@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, shipScene, hasPicture, isAsiaStory, asiaPlace, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, shipScene, planeScene, hasPicture, isAsiaStory, asiaPlace, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -141,6 +141,7 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     const spec = sanitizeToon(shot);
     guardByText(spec, segments[i].text, allText);
     shipScene(spec, segments[i].text, allText);
+    planeScene(spec, segments[i].text, allText);
     if (!hasPicture(spec)) continue;
     byIndex.set(i, spec);
   }
@@ -148,6 +149,7 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
   if (!byIndex.has(0) && byIndex.size) {
     const first = structuredClone(byIndex.get(Math.min(...byIndex.keys()))!);
     shipScene(first, segments[0].text, allText);
+    planeScene(first, segments[0].text, allText);
     byIndex.set(0, first);
   }
   // 절반도 못 채웠으면 설계가 실패한 것 — 사진으로 돌아가게 한다

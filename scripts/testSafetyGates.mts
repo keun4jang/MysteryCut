@@ -8,8 +8,8 @@
  * ③ 이력 병합(같은 날 쇼츠·롱폼 공존), 제목 검사, 챕터 타임스탬프, 설명란 해시태그 3개, 워크플로 동시성 그룹·크론
  * 실패가 하나라도 있으면 종료 코드 1.
  */
-import { shipScene, hasPicture, type ToonSpec } from "../src/lib/toonSpec.js";
-import { dropKnownCenturies } from "../src/lib/visual/gates.js";
+import { shipScene, planeScene, hasPicture, type ToonSpec } from "../src/lib/toonSpec.js";
+import { dropKnownCenturies, numberInSource as numberInSource, numbersInText as numbersInText } from "../src/lib/visual/gates.js";
 import { fixAllSaved } from "../src/lib/safeText.js";
 import { cardIssues } from "../src/assistants/cardNews.js";
 import fs from "node:fs";
@@ -360,6 +360,17 @@ check("숫자: 원문에 1770년·18th 가 있으면 '18세기' 통과, 없으�
   check("만화: 유령선 이야기의 '사라졌다'는 사람 없이 먼바다의 배만", !gone.actors.length && gone.sea === "open" && gone.props![0].kind === "ship" && hasPicture(gone));
   check("만화: 배 안 조사는 갑판에서", deck.sea === "deck" && deck.actors.length === 1);
   check("만화: 배 이야기가 아니면 배를 지어내지 않는다", !land.props!.length && !land.sea);
+}
+
+{
+  const all = "태평양 상공을 날던 수송기가 사라졌죠. 조종사도 비행기도 바다에서 못 찾았어요.";
+  const mk = (place: ToonSpec["place"]): ToonSpec => ({ place, actors: [{ role: "pilot", x: 0.5, pose: "stand" }], props: [] });
+  const fly = mk("street-night"), gone = mk("street-night"), field = mk("airfield-day");
+  planeScene(fly, "비행기는 8000피트 상공을 날고 있었어요.", all);
+  planeScene(gone, "아무 신호도 없이 증발해 버렸거든요.", all);
+  planeScene(field, "정비 문제로 비행기가 바뀐 거였죠.", all);
+  check("만화: 바다 위 비행기 이야기에 도시 거리를 그리지 않는다", fly.place === "sea-night" && fly.props![0].kind === "plane" && gone.sea === "open" && !gone.props!.length && hasPicture(gone) && field.place === "airfield-day");
+  check("숫자: 편명 '50-0702' 의 0702 는 원문에 있는 숫자", numbersInText("50-0702편").every((n) => numberInSource(n, "aircraft 50-0702 departed")));
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

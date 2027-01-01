@@ -278,7 +278,12 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
   for (const s of specs) {
     if (s?.sea !== "open") continue;
     const ship = (s.props ?? []).find((p) => p.kind === "ship" || p.kind === "boat");
-    if (!ship) continue;
+    if (!ship) {
+      // 비행기·빈 바다: 비행기가 화면 위로 잘리지 않게 넓게
+      s.shot = "wide";
+      s.cam = (["push", "right", "left"] as const)[sail++ % 3];
+      continue;
+    }
     const k = sail++ % 4;
     ship.z = [1.15, 4.2, 0.3, 2][k];
     if (ship.toX === undefined) ship.x = [0.5, 0.62, 0.42, 0.4][k];
@@ -314,7 +319,7 @@ const PROP_WORDS: Partial<Record<ToonPropKind, RegExp>> = {
 type Guarded = { place: ToonPlace; crowd?: string; fx?: string; actors: Array<{ role: ToonRole; pose: ToonPose; face?: ToonFace; toX?: number }>; props?: Array<{ kind: ToonPropKind }> };
 /** 아시아 이야기 — 유럽 성당 광장·첨탑 도시를 그리면 안 된다(1/1 시험: 1949년 도쿄에 유럽 광장이 나옴) */
 const ASIA_RE = /일본|도쿄|오사카|교토|중국|베이징|상하이|홍콩|대만|타이베이|한국|조선|고려|신라|백제|서울|부산|대구|평양|한양|경성|인도(?!양|네|하|적|주)|태국|베트남|필리핀|말레이시아|싱가포르|몽골|티베트/;
-const WEST_RE = /미국|영국|프랑스|독일|이탈리아|스페인|러시아|소련|폴란드|네덜란드|벨기에|스위스|오스트리아|스웨덴|노르웨이|유럽|런던|파리|뉴욕|캐나다|멕시코|브라질/;
+const WEST_RE = /미국|미 ?(?:공군|해군|육군)|미군|영국|프랑스|독일|이탈리아|스페인|러시아|소련|폴란드|네덜란드|벨기에|스위스|오스트리아|스웨덴|노르웨이|유럽|런던|파리|뉴욕|캐나다|멕시코|브라질/;
 /** 아시아만 나오는 이야기인가(서양 나라가 같이 나오면 어느 쪽 장면인지 알 수 없어 바꾸지 않는다) */
 export const isAsiaStory = (all: string) => ASIA_RE.test(all) && !WEST_RE.test(all);
 /** firstYear: 이야기에서 가장 이른 해. 옛날이면 현대 빌딩도 못 쓴다 */
@@ -328,8 +333,8 @@ export function asiaPlace(s: Pick<ToonSpec, "place" | "props">, firstYear = 2000
 
 /** 사람이 없어도 그 자체로 장면이 되는 큰 것(빈 배·기차·집). 이것만 있는 컷을 '빈 그림'으로 버리면 안 된다 */
 const BIG_PROPS: readonly ToonPropKind[] = ["ship", "boat", "train", "plane", "house", "lighthouse"];
-export const hasPicture = (s: { place: ToonPlace; fx?: string; actors: unknown[]; props?: Array<{ kind: ToonPropKind }> }) =>
-  s.actors.length > 0 || !!(s.fx && s.fx !== "none") || s.place.startsWith("aerial") || (s.props ?? []).some((p) => BIG_PROPS.includes(p.kind));
+export const hasPicture = (s: { place: ToonPlace; fx?: string; sea?: ToonSpec["sea"]; actors: unknown[]; props?: Array<{ kind: ToonPropKind }> }) =>
+  s.actors.length > 0 || s.sea === "open" || !!(s.fx && s.fx !== "none") || s.place.startsWith("aerial") || (s.props ?? []).some((p) => BIG_PROPS.includes(p.kind));
 
 const SHIP_WORDS = /어선|선박|유령선|여객선|화물선|범선|군함|표류선|요트|선원|선장|갑판|돛대|출항|항해/g;
 /** 배 이야기인가(배 낱말이 3번 이상) */
@@ -356,6 +361,26 @@ export function shipScene(s: ToonSpec, text: string, all: string): void {
   if (!s.actors.length) { ship.x = /모터|움직|출항|항해|출발|떠났|표류|예인/.test(text) ? 0.3 : 0.5; ship.toX = ship.x < 0.5 ? 0.66 : undefined; }
   else if (s.actors.length === 1 && s.actors[0].toX === undefined) { s.actors[0].x = 0.26; ship.x = 0.66; ship.toX = undefined; }
   s.props = (s.actors.length ? props : props.filter((p) => !OVERLAY_PROPS.includes(p.kind))).slice(0, 3);
+}
+
+/**
+ * 바다 위에서 사라진 비행기 이야기(1/2 예행연습: 태평양 상공 이야기에 도시 밤거리가 6컷). 하늘을 나는 문장은 먼바다 위 비행기,
+ * 사라졌다는 문장은 비행기도 없는 텅 빈 바다로 보여 준다. 공항·사무실 장면은 그대로 둔다.
+ */
+export function planeScene(s: ToonSpec, text: string, all: string): void {
+  const planes = all.match(/비행기|수송기|여객기|항공기|전투기|폭격기|조종사|상공|기체/g) ?? [];
+  if (planes.length < 3 || !/태평양|대서양|인도양|카리브해|지중해|바다|해상|해안|해역/.test(all) || isShipStory(all)) return;
+  const town: readonly ToonPlace[] = ["street-night", "city-day", "plaza-day", "plaza-night", "aerial-day", "aerial-night", "field-day", "forest-night"];
+  const gone = /사라졌|사라진|증발|감쪽같이|그게 끝|끝이었|신호(?:조차|도) |교신이 끊|아무것도 (?:안|찾지|없)|찾지 못/.test(text);
+  const flying = /상공|비행|날던|날고|향하던|고도|피트|교신|번개|난류|구름|결빙|날씨|해안에서|대가|바다를/.test(text);
+  if (!town.includes(s.place) && !(isSea(s.place) && (gone || flying))) return;
+  if (s.crowd || (!gone && !flying && !town.slice(0, 6).includes(s.place))) return;
+  // 밤에 난 사건이면 수색 전까지는 밤하늘
+  const nightCase = /밤 \d|한밤|자정|새벽/.test(all) && !/수색|뒤졌|찾|대가/.test(text);
+  s.place = nightCase || /night/.test(s.place) || s.fx === "storm" || s.fx === "rain" ? "sea-night" : "sea-day";
+  s.sea = "open";
+  s.actors = [];
+  s.props = gone ? [] : [{ kind: "plane", x: 0.1, toX: 0.72 }];
 }
 
 export function guardByText(s: Guarded, text: string, all: string): void {
