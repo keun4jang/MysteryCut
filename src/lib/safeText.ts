@@ -112,3 +112,23 @@ export function softenText(s: string): string {
     .replace(/\b(hanged|killed)\s+(her|him)self/gi, "died")
     .replace(/\banorexi\w*|\bbulimi\w*/gi, "an eating disorder");
 }
+
+/**
+ * 피해자가 숨졌다고 말하는 대본에서 '전원/모두 구조'를 바로잡는다(1/2, 12/31 엔테베 편: '인질 103명은 전원 안전하게 구조'
+ * 두 줄 뒤에 '인질 3명이 목숨을 잃었죠'). 탈락시키지 않고 '전원·모두'만 뺀다 — 뺀 문장은 여전히 사실이다.
+ * 고친 줄 수를 돌려준다.
+ */
+export function fixAllSaved(segs: { text: string; textEn?: string }[]): number {
+  const victimDied = segs.some(({ text: t }) =>
+    /(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:명|사람)[^.]{0,12}(?:목숨을 잃|숨졌|숨지|사망|희생)/.test(t) && !/범인|인질범|납치범|테러|적군|없었|않았/.test(t));
+  if (!victimDied) return 0;
+  let n = 0;
+  for (const s of segs) {
+    const t = s.text.replace(/(?:전원|모두)\s+(?=[^.]{0,12}(?:구조|구출|구해|구했|살아|살렸|무사))/g, "");
+    if (t === s.text) continue;
+    s.text = t;
+    if (s.textEn) s.textEn = s.textEn.replace(/\ball (?:of )?(?=(?:the )?\d)/gi, "").replace(/^./, (c) => c.toUpperCase());
+    n++;
+  }
+  return n;
+}

@@ -1,3 +1,4 @@
+import { fixAllSaved } from "./lib/safeText.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
@@ -208,6 +209,9 @@ async function main() {
   if (!factsOk && !(await verifyFacts(factItems(), sourceText, probe.title))) {
     throw new Error(`원고 사실 검증 실패 — 교정 후에도 원문과 어긋난 줄이 남음(${idea.caseKey}). 틀린 내용을 내보내지 않으려고 중단합니다.`);
   }
+
+  const savedFix = fixAllSaved(script.segments);
+  if (savedFix) console.log(`   🩹 숨진 사람이 있는데 '전원/모두 구조'라고 한 줄 ${savedFix}개 바로잡음`);
 
   // 원고가 실제로 다룬 사건과 caseKey 가 맞는지 — 어긋나면 바로잡고, 바로잡은 사건이 이미 게시한 것이면 중단
   const corrected = await confirmCaseIdentity(

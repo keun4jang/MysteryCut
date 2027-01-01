@@ -8,6 +8,7 @@
  * ③ 이력 병합(같은 날 쇼츠·롱폼 공존), 제목 검사, 챕터 타임스탬프, 설명란 해시태그 3개, 워크플로 동시성 그룹·크론
  * 실패가 하나라도 있으면 종료 코드 1.
  */
+import { fixAllSaved } from "../src/lib/safeText.js";
 import { cardIssues } from "../src/assistants/cardNews.js";
 import fs from "node:fs";
 import { isSameCase, isDuplicate, isLongformPost, type HistoryPost } from "../src/assistants/history.js";
@@ -337,6 +338,13 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("카드뉴스: 숨진 사람이 있는데 '전원 구조'를 잡는다", cardIssues(all, script).some((x) => x.includes("전원")) && !cardIssues(base, script).length);
   check("카드뉴스: 숨진 사람이 없으면 '전원 구조' 통과", !cardIssues(all, "모두 돌아왔어요.").length);
   check("카드뉴스: 표지 '정체'·광고 말투를 잡는다", cardIssues({ ...base, cover: { line1: "납치범의", line2: "{정체}" }, post: "전말을 확인해보세요" }, script).length === 2);
+}
+
+{
+  const fix = (...t: string[]) => { const s = t.map((text) => ({ text, textEn: "All 103 hostages were rescued." })); const n = fixAllSaved(s); return { n, s }; };
+  const a = fix("납치됐던 인질 103명은 전원 안전하게 구조됐어요.", "이스라엘군 지휘관 한 명과 인질 3명이 목숨을 잃었죠.");
+  check("대본: 숨진 인질이 있으면 '전원 구조'를 고친다", a.n === 1 && a.s[0].text === "납치됐던 인질 103명은 안전하게 구조됐어요." && a.s[0].textEn === "103 hostages were rescued.");
+  check("대본: 모두 살아 돌아온 이야기는 그대로 둔다", !fix("28명이 모두 살아 돌아왔어요.", "목숨을 잃은 사람은 없었어요.").n && !fix("인질은 전원 구조됐어요.", "인질범 7명이 숨졌어요.").n);
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

@@ -1,3 +1,4 @@
+import { fixAllSaved } from "./lib/safeText.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { config } from "./config.js";
@@ -741,6 +742,8 @@ async function produceOneCase(opts: {
     rejectAndLog(probe, "원고 사실 검증 실패");
     return null;
   }
+  const savedFix = fixAllSaved(script.chapters.flatMap((ch) => ch.segments));
+  if (savedFix) console.log(`   🩹 숨진 사람이 있는데 '전원/모두 구조'라고 한 줄 ${savedFix}개 바로잡음`);
   // 원고가 실제로 다룬 사건과 caseKey 가 맞는지 — 어긋나면 바로잡아 이력에 저장(10/21 화이트홀↔화이트채플)
   const corrected = await confirmCaseIdentity(
     { caseKey: probe.caseKey, title: probe.title },
