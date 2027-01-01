@@ -25,6 +25,7 @@ if (flags.includes("reuse") && fs.existsSync(specFile)) {
     }
   });
 } else {
+  for (const s of S) delete s.toon;
   await attachToon(S, idea);
   fs.writeFileSync(specFile, JSON.stringify(S.map((s: { toon?: unknown }) => s.toon ?? null), null, 1));
 }

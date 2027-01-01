@@ -14,139 +14,14 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, Easing } from "remotion";
 
+import OBJECTS from "./assets/toonObjects.json";
+import { buildSet, outdoorItems } from "./ToonCity.js";
+import { cz } from "./ToonHall.js";
+import { crowdItems, fxItems, FxOverlay, shakeOf } from "./ToonFx.js";
 import { isIndoor, isSea, OVERLAY_PROPS, type ToonPlace, type ToonRole, type ToonActor, type ToonPropKind, type ToonProp, type ToonSpec } from "../lib/toonSpec.js";
 export type { ToonSpec } from "../lib/toonSpec.js";
 
-const INK = "#12121a";
-const W = 1080;
-const H = 1920;
-const HZ = 800; // 지평선(=카메라 눈높이)
-const VPX = 540; // 소실점 가로
-const NEAR = 350; // z=0 인물 발이 지평선에서 내려온 거리
-
-/** 깊이 z 의 크기 배율·발 높이(한 점 원근) */
-const sOf = (z: number) => 1 / (1 + 1.2 * Math.max(-0.6, z));
-const yOf = (z: number) => HZ + NEAR * sOf(z);
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
-const ease = Easing.bezier(0.3, 0, 0.2, 1);
-/** 결정적 난수(프레임마다 같은 값) */
-const rnd = (i: number, k = 1) => {
-  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-/** 색 밝게(+)/어둡게(-) */
-const tone = (hex: string, amt: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt))));
-  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
-};
-
-interface Cam {
-  x: number;
-}
-interface Light {
-  /** 빛이 오는 쪽 */
-  key: "left" | "right";
-  rim: string;
-  fog: string;
-  shadow: number;
-  shadowLen: number;
-  /** 화면에서 빛나는 곳(번짐) */
-  bloom?: { x: number; y: number; r: number; color: string; par: number };
-  grade: [string, string];
-  speck: string;
-}
-const LIGHTS: Record<ToonPlace, Light> = {
-  "rail-night": { key: "right", rim: "#a9c8ff", fog: "#5a6fb5", shadow: 0.42, shadowLen: 0.5, bloom: { x: 820, y: 330, r: 420, color: "#cfe0ff", par: 0.03 }, grade: ["rgba(10,16,60,0.16)", "rgba(20,10,40,0.10)"], speck: "#dfe9ff" },
-  "street-night": { key: "left", rim: "#ffcf8a", fog: "#4b4f86", shadow: 0.5, shadowLen: 0.7, bloom: { x: 250, y: 470, r: 380, color: "#ffd9a0", par: 0.4 }, grade: ["rgba(12,14,50,0.14)", "rgba(30,14,10,0.10)"], speck: "#ffe9c4" },
-  "farm-dusk": { key: "left", rim: "#ffb46a", fog: "#f2a070", shadow: 0.4, shadowLen: 1.6, bloom: { x: 230, y: 760, r: 520, color: "#ffc27a", par: 0.03 }, grade: ["rgba(60,20,70,0.14)", "rgba(255,140,60,0.10)"], speck: "#ffe0b0" },
-  "field-day": { key: "left", rim: "#fff6d0", fog: "#d9f1ff", shadow: 0.3, shadowLen: 0.4, bloom: { x: 220, y: 300, r: 460, color: "#fffbe0", par: 0.03 }, grade: ["rgba(40,90,160,0.08)", "rgba(255,240,200,0.06)"], speck: "#ffffff" },
-  room: { key: "left", rim: "#ffd98a", fog: "#3a4666", shadow: 0.45, shadowLen: 0.5, bloom: { x: 330, y: 520, r: 430, color: "#ffe2a0", par: 0.5 }, grade: ["rgba(10,14,40,0.14)", "rgba(40,20,0,0.08)"], speck: "#ffeec4" },
-  "city-day": { key: "left", rim: "#fff6d0", fog: "#d9ecff", shadow: 0.3, shadowLen: 0.5, bloom: { x: 200, y: 260, r: 420, color: "#fffbe0", par: 0.03 }, grade: ["rgba(40,90,160,0.08)", "rgba(255,240,200,0.05)"], speck: "#ffffff" },
-  "forest-night": { key: "right", rim: "#8fb0e0", fog: "#3a5a66", shadow: 0.5, shadowLen: 0.5, bloom: { x: 790, y: 300, r: 360, color: "#bcd8ff", par: 0.03 }, grade: ["rgba(4,20,30,0.26)", "rgba(10,30,20,0.12)"], speck: "#d8ffb0" },
-  "snow-mountain": { key: "left", rim: "#ffffff", fog: "#eef4fc", shadow: 0.22, shadowLen: 0.8, bloom: { x: 230, y: 300, r: 460, color: "#ffffff", par: 0.03 }, grade: ["rgba(60,100,170,0.10)", "rgba(255,255,255,0.04)"], speck: "#ffffff" },
-  "sea-day": { key: "left", rim: "#fff6d0", fog: "#cfeaff", shadow: 0.3, shadowLen: 0.5, bloom: { x: 240, y: 300, r: 460, color: "#fffbe0", par: 0.03 }, grade: ["rgba(30,90,170,0.08)", "rgba(255,240,200,0.05)"], speck: "#ffffff" },
-  "sea-night": { key: "right", rim: "#a9c8ff", fog: "#5a6fb5", shadow: 0.42, shadowLen: 0.5, bloom: { x: 800, y: 320, r: 420, color: "#cfe0ff", par: 0.03 }, grade: ["rgba(10,16,60,0.18)", "rgba(20,10,40,0.10)"], speck: "#dfe9ff" },
-  "desert-day": { key: "left", rim: "#fff0c0", fog: "#f7dfb0", shadow: 0.34, shadowLen: 0.9, bloom: { x: 230, y: 280, r: 520, color: "#fff6d0", par: 0.03 }, grade: ["rgba(60,90,160,0.06)", "rgba(255,200,120,0.08)"], speck: "#fff6d8" },
-  "mountain-day": { key: "left", rim: "#fff6d0", fog: "#dbe8f0", shadow: 0.32, shadowLen: 0.6, bloom: { x: 230, y: 290, r: 440, color: "#fffbe0", par: 0.03 }, grade: ["rgba(40,80,140,0.08)", "rgba(255,240,200,0.05)"], speck: "#ffffff" },
-  "cliff-day": { key: "left", rim: "#fff0c0", fog: "#e6dcc4", shadow: 0.36, shadowLen: 0.7, bloom: { x: 150, y: 330, r: 400, color: "#fff6d0", par: 0.03 }, grade: ["rgba(40,80,140,0.06)", "rgba(255,220,160,0.06)"], speck: "#fff6d8" },
-  battlefield: { key: "left", rim: "#ffc07a", fog: "#a88468", shadow: 0.42, shadowLen: 0.9, bloom: { x: 260, y: 620, r: 420, color: "#ffb86a", par: 0.03 }, grade: ["rgba(30,20,40,0.20)", "rgba(255,140,60,0.08)"], speck: "#ffcf8a" },
-  office: { key: "right", rim: "#e6f0ff", fog: "#9fb0c4", shadow: 0.34, shadowLen: 0.4, bloom: { x: 540, y: 250, r: 420, color: "#f2f7ff", par: 0.4 }, grade: ["rgba(20,30,60,0.14)", "rgba(200,220,255,0.04)"], speck: "#ffffff" },
-  hospital: { key: "right", rim: "#f0fffb", fog: "#b9d6d2", shadow: 0.3, shadowLen: 0.4, bloom: { x: 540, y: 250, r: 440, color: "#f4fffc", par: 0.4 }, grade: ["rgba(10,50,60,0.12)", "rgba(220,255,250,0.04)"], speck: "#ffffff" },
-  prison: { key: "left", rim: "#c9d6e6", fog: "#4a5060", shadow: 0.5, shadowLen: 0.5, bloom: { x: 330, y: 520, r: 380, color: "#dfe6f2", par: 0.5 }, grade: ["rgba(6,10,24,0.34)", "rgba(10,14,30,0.12)"], speck: "#dfe6f2" },
-  court: { key: "right", rim: "#ffe6b0", fog: "#8a6a4a", shadow: 0.38, shadowLen: 0.7, bloom: { x: 760, y: 500, r: 460, color: "#fff0c8", par: 0.4 }, grade: ["rgba(40,20,10,0.22)", "rgba(255,220,160,0.06)"], speck: "#fff2d0" },
-};
-
-const line = { stroke: INK, strokeWidth: 6, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
-const pts = (p: number[][]) => p.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ");
-
-/** 모든 장면이 같이 쓰는 음영·흐림 정의 */
-const Defs: React.FC = () => (
-  <defs>
-    <linearGradient id="tn-shL" x1="0" y1="0" x2="1" y2="0.25">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-      <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
-      <stop offset="0.6" stopColor="#000" stopOpacity="0.04" />
-      <stop offset="1" stopColor="#000" stopOpacity="0.42" />
-    </linearGradient>
-    <linearGradient id="tn-shR" x1="1" y1="0" x2="0" y2="0.25">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-      <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
-      <stop offset="0.6" stopColor="#000" stopOpacity="0.04" />
-      <stop offset="1" stopColor="#000" stopOpacity="0.42" />
-    </linearGradient>
-    <radialGradient id="tn-ballL" cx="0.32" cy="0.28" r="0.85">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
-      <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
-      <stop offset="0.72" stopColor="#000" stopOpacity="0.1" />
-      <stop offset="1" stopColor="#000" stopOpacity="0.42" />
-    </radialGradient>
-    <radialGradient id="tn-ballR" cx="0.68" cy="0.28" r="0.85">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
-      <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
-      <stop offset="0.72" stopColor="#000" stopOpacity="0.1" />
-      <stop offset="1" stopColor="#000" stopOpacity="0.42" />
-    </radialGradient>
-    <linearGradient id="tn-down" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
-      <stop offset="0.5" stopColor="#000" stopOpacity="0" />
-      <stop offset="1" stopColor="#000" stopOpacity="0.34" />
-    </linearGradient>
-    <radialGradient id="tn-glow">
-      <stop offset="0" stopColor="#fff" stopOpacity="1" />
-      <stop offset="0.25" stopColor="#fff" stopOpacity="0.45" />
-      <stop offset="1" stopColor="#fff" stopOpacity="0" />
-    </radialGradient>
-    <linearGradient id="tn-cone" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-      <stop offset="1" stopColor="#fff" stopOpacity="0" />
-    </linearGradient>
-    <filter id="tn-b3" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3" />
-    </filter>
-    <filter id="tn-b8" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="8" />
-    </filter>
-    <filter id="tn-b18" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="18" />
-    </filter>
-    <filter id="tn-b40" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="40" />
-    </filter>
-    <clipPath id="tn-torso">
-      <path d={TORSO} />
-    </clipPath>
-  </defs>
-);
-
-/** 번지는 빛(더하기 합성) */
-const Glow: React.FC<{ x: number; y: number; r: number; color: string; o?: number }> = ({ x, y, r, color, o = 1 }) => (
-  <g style={{ mixBlendMode: "screen" }} opacity={o}>
-    <circle cx={x} cy={y} r={r} fill={color} opacity={0.5} filter="url(#tn-b40)" />
-    <circle cx={x} cy={y} r={r * 0.4} fill={color} opacity={0.55} filter="url(#tn-b18)" />
-  </g>
-);
+import { INK, W, H, HZ, VPX, NEAR, sOf, yOf, lerp, clamp, ease, rnd, tone, LIGHTS, line, pts, Defs, Glow, TORSO, type Cam, type Light } from "./toonBase.js";
 
 /* ───────────────────────── 배경 ───────────────────────── */
 
@@ -165,11 +40,14 @@ const OUT_PAL: Partial<Record<ToonPlace, { sky: string[]; far: string; mid: stri
   "desert-day": { sky: ["#3f95e0", "#a9d8f5", "#ffe9c0"], far: "#e0b070", mid: "#d09a58", near: "#b98244", ground: ["#f0c880", "#b9803f"] },
   "mountain-day": { sky: DAY_SKY, far: "#8fa3b8", mid: "#74876f", near: "#5f7350", ground: ["#b3a985", "#6a6248"] },
   "cliff-day": { sky: DAY_SKY, far: "#a9c4d8", mid: "#8fae9a", near: "#7f9a78", ground: ["#cdb68c", "#7a6646"] },
+  "camp-night": { sky: ["#060914", "#1c2746", "#46557c"], far: "#1a2340", mid: "#121a30", near: "#0c1224", ground: ["#4a4a58", "#1c1e2c"] },
+  "border-night": { sky: NIGHT_SKY, far: "#4a5c96", mid: "#1a2654", near: "#101a3a", ground: ["#4a5578", "#171d3a"] },
+  "ruins-day": { sky: ["#3f95e0", "#a9d8f5", "#ffe9c0"], far: "#e0b070", mid: "#d8a868", near: "#c9924e", ground: ["#f0cc8c", "#b9803f"] },
   battlefield: { sky: ["#3a3444", "#8a6258", "#e09a5c"], far: "#7a5e58", mid: "#5a4644", near: "#443436", ground: ["#8a6c52", "#3a2c26"] },
 };
 
 const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
-  const night = place === "rail-night" || place === "street-night" || place === "forest-night" || place === "sea-night";
+  const night = place === "rail-night" || place === "street-night" || place === "forest-night" || place === "sea-night" || place === "camp-night" || place === "border-night";
   const dusk = place === "farm-dusk";
   const urban = place === "street-night" || place === "city-day";
   const sea = isSea(place);
@@ -243,7 +121,7 @@ const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f
         );
       })}
       {/* 먼 산 → 가까운 언덕(깊이마다 다르게 움직임) */}
-      <path d={hill(11, sea ? 70 : place === "snow-mountain" || place === "mountain-day" ? 430 : place === "battlefield" ? 120 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
+      <path d={hill(11, sea || place === "camp-night" ? 70 : place === "snow-mountain" || place === "mountain-day" || place === "border-night" ? 430 : place === "battlefield" ? 120 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
       {place === "snow-mountain" ? <path d={hill(11, 430, HZ + 10, cam.x * 0.06, 150)} fill="#fff" opacity={0.55} transform="translate(0,-34) scale(1,0.93)" style={{ transformOrigin: `540px ${HZ}px` }} filter="url(#tn-b3)" clipPath="url(#tn-snowcap)" /> : null}
       <rect y={HZ - 200} width={W} height={260} fill={`url(#tn-haze-${place})`} opacity={0.75} />
       {sea ? null : <path d={hill(23, place === "snow-mountain" ? 240 : 150, HZ + 14, cam.x * 0.12, 210)} fill={mid} />}
@@ -430,7 +308,7 @@ const Skyline: React.FC<{ f: number; cam: Cam; day?: boolean }> = ({ f, cam, day
 );
 
 /** 세계 좌표(가로 wx, 깊이 z) → 화면 */
-const proj = (wx: number, z: number, cam: Cam): [number, number] => [VPX + (wx - cam.x) * sOf(z), yOf(z)];
+const proj = (wx: number, z: number, cam: Cam): [number, number] => [VPX + (wx - cam.x) * sOf(z - cz(cam)), yOf(z - cz(cam))];
 
 const SOFT_GROUND: Partial<Record<ToonPlace, { stripe: string; o: number; tuft?: string }>> = {
   "field-day": { stripe: "#2f7a3a", o: 0.2, tuft: "#2f7a3a" },
@@ -441,6 +319,9 @@ const SOFT_GROUND: Partial<Record<ToonPlace, { stripe: string; o: number; tuft?:
   "mountain-day": { stripe: "#5a5236", o: 0.16, tuft: "#5f7350" },
   "cliff-day": { stripe: "#7a5f3a", o: 0.16, tuft: "#6f8a4a" },
   battlefield: { stripe: "#1d1518", o: 0.2 },
+  "camp-night": { stripe: "#05070f", o: 0.25 },
+  "border-night": { stripe: "#05070f", o: 0.22, tuft: "#0c1430" },
+  "ruins-day": { stripe: "#a8703a", o: 0.14 },
 };
 
 const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
@@ -607,132 +488,6 @@ const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place,
   );
 };
 
-/** 실내: 한 점 원근 방(뒷벽·옆벽·바닥·천장) */
-const Indoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
-  const court = place === "court";
-  const sh = cam.x * 0.39;
-  const bx0 = 130 - sh;
-  const bx1 = 950 - sh;
-  const by0 = 300;
-  const by1 = 930;
-  const K = 9; // 화면 밖까지 늘이는 배수
-  const out = (x: number, y: number): [number, number] => [VPX + (x - VPX) * K, HZ + (y - HZ) * K];
-  const IN: Record<string, [string, string]> = { room: ["#46557a", "#5a4636"], court: ["#8a5a36", "#6a4326"], office: ["#8493a8", "#5d6472"], hospital: ["#a9cfc9", "#7d9a9c"], prison: ["#6c7079", "#45484f"] };
-  const [wall, floor] = IN[place] ?? IN.room;
-  const day = place === "court" || place === "office" || place === "hospital";
-  const lamp = place === "room" || place === "prison";
-  const jail = place === "prison";
-  const winX = court ? bx0 + 470 : bx0 + 500;
-  const winW = 230;
-  const winY = by0 + 110;
-  const winH = 290;
-  const shaftDir = court ? -1 : 1;
-  return (
-    <g>
-      <defs>
-        <clipPath id={`tn-floor-${place}`}>
-          <polygon points={pts([[bx0, by1], [bx1, by1], out(bx1, by1), out(bx0, by1)])} />
-        </clipPath>
-        <linearGradient id={`tn-fl-${place}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={tone(floor, 0.12)} />
-          <stop offset="1" stopColor={tone(floor, -0.6)} />
-        </linearGradient>
-      </defs>
-      <rect width={W} height={H} fill={tone(wall, -0.6)} />
-      {/* 천장 */}
-      <polygon points={pts([[bx0, by0], [bx1, by0], out(bx1, by0), out(bx0, by0)])} fill={tone(wall, -0.5)} />
-      {/* 옆벽 */}
-      <polygon points={pts([[bx0, by0], [bx0, by1], out(bx0, by1), out(bx0, by0)])} fill={tone(wall, -0.28)} />
-      <polygon points={pts([[bx1, by0], [bx1, by1], out(bx1, by1), out(bx1, by0)])} fill={tone(wall, -0.4)} />
-      {/* 옆벽 허리 몰딩(소실점으로 모임) */}
-      {[0.62, 0.9].map((r) => {
-        const y = lerp(by0, by1, r);
-        return (
-          <g key={r} stroke={tone(wall, -0.55)} strokeWidth={6}>
-            <line x1={bx0} y1={y} x2={out(bx0, y)[0]} y2={out(bx0, y)[1]} />
-            <line x1={bx1} y1={y} x2={out(bx1, y)[0]} y2={out(bx1, y)[1]} />
-          </g>
-        );
-      })}
-      {/* 뒷벽 */}
-      <rect x={bx0} y={by0} width={bx1 - bx0} height={by1 - by0} fill={wall} />
-      <rect x={bx0} y={by0} width={bx1 - bx0} height={by1 - by0} fill="url(#tn-down)" />
-      <rect x={bx0} y={lerp(by0, by1, 0.62)} width={bx1 - bx0} height={(by1 - by0) * 0.38} fill={tone(wall, -0.22)} />
-      <rect x={bx0} y={lerp(by0, by1, 0.62) - 5} width={bx1 - bx0} height={10} fill={tone(wall, -0.5)} />
-      <rect x={bx0} y={by1 - 22} width={bx1 - bx0} height={22} fill={tone(wall, -0.55)} />
-      {/* 창문 */}
-      <g>
-        <rect x={winX - 14} y={winY - 14} width={winW + 28} height={winH + 28} rx={6} fill={tone(wall, -0.6)} />
-        <rect x={winX} y={winY} width={winW} height={winH} fill={day ? (court ? "#fff1c4" : "#d6ecff") : "#16214f"} />
-        {day ? null : (
-          <g>
-            <circle cx={winX + 160} cy={winY + 80} r={34} fill="#fdf6d8" />
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <circle key={i} cx={winX + 20 + rnd(i, 3) * 190} cy={winY + 20 + rnd(i, 4) * 240} r={2.5} fill="#fff" opacity={0.5 + 0.5 * Math.sin(f / 8 + i)} />
-            ))}
-          </g>
-        )}
-        <rect x={winX + winW / 2 - 5} y={winY} width={10} height={winH} fill={tone(wall, -0.6)} />
-        <rect x={winX} y={winY + winH / 2 - 5} width={winW} height={10} fill={tone(wall, -0.6)} />
-        <rect x={winX - 24} y={winY + winH + 8} width={winW + 48} height={16} fill={tone(wall, -0.45)} />
-        {jail ? [1, 2, 3, 4, 5].map((k) => <rect key={k} x={winX + (winW / 6) * k - 6} y={winY} width={12} height={winH} fill="#22242c" />) : null}
-      </g>
-      {/* 천장 형광등(사무실·병원) */}
-      {place === "office" || place === "hospital" ? (
-        <g>
-          <polygon points={pts([[VPX + (400 - sh - VPX) * 1.25, HZ + (by0 - HZ) * 1.25], [VPX + (680 - sh - VPX) * 1.25, HZ + (by0 - HZ) * 1.25], [VPX + (680 - sh - VPX) * 1.7, HZ + (by0 - HZ) * 1.7], [VPX + (400 - sh - VPX) * 1.7, HZ + (by0 - HZ) * 1.7]])} fill="#f6fbff" />
-          <ellipse cx={540 - sh} cy={120} rx={330} ry={150} fill="#f2f8ff" opacity={0.35} filter="url(#tn-b40)" style={{ mixBlendMode: "screen" }} />
-        </g>
-      ) : null}
-      {/* 액자 */}
-      <g opacity={jail || place === "hospital" ? 0 : 1} transform={`translate(${court ? bx0 + 150 : bx0 + 120},${by0 + 150})`}>
-        <rect width={170} height={210} fill={tone(wall, -0.6)} />
-        <rect x={14} y={14} width={142} height={182} fill={court ? "#3a4a3a" : "#8a6a5a"} />
-        <rect x={14} y={14} width={142} height={182} fill="url(#tn-shL)" />
-      </g>
-      {/* 바닥 */}
-      <g clipPath={`url(#tn-floor-${place})`}>
-        <rect y={by1} width={W} height={H - by1} fill={`url(#tn-fl-${place})`} />
-        {Array.from({ length: 30 }, (_, j) => {
-          const xb = VPX + ((j - 15) * 150 - cam.x) * ((H - HZ) / NEAR);
-          return <line key={j} x1={VPX + (xb - VPX) * 0.02} y1={HZ} x2={xb} y2={H} stroke={tone(floor, -0.7)} strokeWidth={5} opacity={0.7} />;
-        })}
-        {[1.0, 0.62, 0.34, 0.12, -0.06, -0.2, -0.32, -0.42].map((z, i) => (
-          <line key={i} x1={0} x2={W} y1={yOf(z)} y2={yOf(z)} stroke={tone(floor, -0.7)} strokeWidth={3} opacity={0.35} />
-        ))}
-        {/* 창문 빛이 바닥에 떨어진 자리 */}
-        <polygon
-          points={pts([[winX, by1 + 30], [winX + winW, by1 + 30], [winX + winW + shaftDir * 260 + 120, by1 + 330], [winX + shaftDir * 260 - 40, by1 + 330]])}
-          fill={day ? "#ffe9b0" : "#8fb0ff"}
-          opacity={day ? 0.3 : 0.16}
-          filter="url(#tn-b8)"
-          style={{ mixBlendMode: "screen" }}
-        />
-      </g>
-      {/* 창문 빛줄기 */}
-      <polygon
-        points={pts([[winX, winY], [winX + winW, winY], [winX + winW + shaftDir * 260 + 120, by1 + 330], [winX + shaftDir * 260 - 40, by1 + 330]])}
-        fill={day ? "#ffe9b0" : "#9fb8ff"}
-        opacity={(day ? 0.16 : 0.07) + 0.015 * Math.sin(f / 20)}
-        filter="url(#tn-b18)"
-        style={{ mixBlendMode: "screen" }}
-      />
-      {/* 천장 등 */}
-      {!lamp ? null : (
-        <g transform={`translate(${330 - cam.x * 0.6},0) rotate(${Math.sin(f / 24) * 2.2})`}>
-          <line x1={0} y1={0} x2={0} y2={430} stroke={INK} strokeWidth={6} />
-          <polygon points="-60,520 60,520 330,1330 -330,1330" fill="url(#tn-cone)" opacity={0.2 + 0.02 * Math.sin(f / 7)} filter="url(#tn-b18)" style={{ mixBlendMode: "screen" }} />
-          <path d="M-78,520 Q-70,430 0,430 Q70,430 78,520 Z" fill="#c9a23a" {...line} />
-          <path d="M-78,520 Q-70,430 0,430 Q70,430 78,520 Z" fill="url(#tn-shL)" />
-          <ellipse cx={0} cy={522} rx={62} ry={12} fill="#fff6c8" />
-          <circle cx={0} cy={530} r={120} fill="url(#tn-glow)" opacity={0.75} style={{ mixBlendMode: "screen" }} />
-        </g>
-      )}
-      {!lamp ? null : <ellipse cx={330 - cam.x * 0.8} cy={yOf(0.25)} rx={330} ry={70} fill="#ffe2a0" opacity={0.2} filter="url(#tn-b18)" style={{ mixBlendMode: "screen" }} />}
-    </g>
-  );
-};
-
 /* ───────────────────────── 소품 ───────────────────────── */
 
 interface V2 {
@@ -784,7 +539,8 @@ const Sack: React.FC<{ s?: number; mark?: boolean }> = ({ s = 1, mark = true }) 
 const PROP_Z: Record<ToonPropKind, number> = {
   train: 0.64, truck: 0.52, car: 0.5, ship: 1.15, boat: 0.8, plane: 3, moneybags: 0.1, signal: 0.44, house: 1.0, table: 0.3, desk: 0.3,
   tree: 0.8, rock: 0.42, tent: 0.75, crate: 0.34, safe: 0.5, bed: 0.55, campfire: 0.36, lighthouse: 1.5, footprints: 0.02, medkit: 0.16, stretcher: 0.4, rope: 0.2, sandbags: 0.62, medal: -0.5,
-  magnifier: -0.5, question: -0.5, document: -0.5, clock: -0.5,
+  magnifier: -0.5, question: -0.5, document: -0.5, clock: -0.5, gears: -0.5, object: -0.5,
+  podium: 0.05, pillar: 0.3, statue: 1.5, fountain: 1.3,
 };
 
 /** 떠 있는 소품의 높이·크기: 인물 머리(약 700)보다 위에 */
@@ -794,9 +550,11 @@ const OVER_S = 0.86;
 const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light }> = ({ p, f, total, cam, L }) => {
   const t = interpolate(f, [0, total * 0.8], [0, 1], { ...clamp, easing: ease });
   const z = p.z ?? PROP_Z[p.kind];
-  const s = sOf(z) * (p.scale ?? 1);
-  const X = lerp(p.x, p.toX ?? p.x, t) * W - cam.x * sOf(z);
-  const Y = yOf(z);
+  const zc = z - cz(cam);
+  const s = sOf(zc) * (p.scale ?? 1);
+  // 가로 위치는 세계 좌표로 바꿔 카메라가 앞뒤로 움직이면 같이 벌어지고 모이게
+  const X = VPX + (((lerp(p.x, p.toX ?? p.x, t) - 0.5) * W) / sOf(z) - cam.x) * sOf(zc);
+  const Y = yOf(zc);
   const moving = p.toX !== undefined && t > 0 && t < 1;
   const dir = p.toX !== undefined ? Math.sign(p.toX - p.x) || 1 : 1;
   const vl = { x: (VPX - X) / s, y: (HZ - Y) / s };
@@ -1063,6 +821,21 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
       const px = lerp(p.x, p.toX ?? p.x, t) * W - cam.x * 0.2;
       const ps = 0.62 * (p.scale ?? 1);
       return (
+        p.scale === 0.99 ? (
+          // 1960년 이전: 쌍발 프로펠러기
+          <g transform={`translate(${px},${350 + Math.sin(f / 16) * 14}) scale(${0.86 * dir},0.86) rotate(${-4 + Math.sin(f / 20) * 2})`}>
+            <path d="M-330,-10 L-430,-170 Q-380,-190 -350,-170 L-230,-30 Z" fill="#8a949c" {...line} />
+            <path d="M-420,-4 Q-300,-84 120,-84 Q330,-80 400,-10 Q410,50 300,62 L-200,50 Q-380,30 -420,-4 Z" fill="#b9c2c8" {...line} />
+            <path d="M-420,-4 Q-300,-84 120,-84 Q330,-80 400,-10 Q410,50 300,62 L-200,50 Q-380,30 -420,-4 Z" fill="url(#tn-down)" />
+            <path d="M250,-74 Q340,-60 372,-20 L270,-20 Z" fill="#7fb6e0" stroke={INK} strokeWidth={5} />
+            {Array.from({ length: 7 }, (_, i) => <rect key={i} x={-190 + i * 60} y={-44} width={36} height={32} rx={6} fill="#ffdf9a" stroke={INK} strokeWidth={4} />)}
+            <path d="M90,10 L-150,190 L-40,196 L230,24 Z" fill="#9aa5ad" {...line} />
+            <ellipse cx={60} cy={110} rx={92} ry={38} fill="#6f7a84" {...line} />
+            <ellipse cx={156} cy={110} rx={10} ry={104} fill="#dfe6ee" opacity={0.35} />
+            <ellipse cx={156} cy={110} rx={8} ry={100 * Math.abs(Math.sin(f * 1.3))} fill="#22222c" opacity={0.8} />
+            <circle cx={158} cy={110} r={14} fill="#22222c" />
+          </g>
+        ) : (
         <g transform={`translate(${px},${330 + Math.sin(f / 16) * 14}) scale(${ps * dir},${ps}) rotate(${-3 + Math.sin(f / 20) * 2})`}>
           <path d="M-90,10 L-260,-150 L-190,-150 L40,-6 Z" fill="#aeb6c8" {...line} />
           <path d="M-330,-10 L-420,-150 L-350,-150 L-250,-20 Z" fill="#b33a44" {...line} />
@@ -1077,6 +850,7 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
           <ellipse cx={-110} cy={120} rx={70} ry={30} fill="#8c93b0" {...line} />
           <ellipse cx={-40} cy={120} rx={8} ry={74 * Math.abs(Math.sin(f * 1.3))} fill="#22222c" opacity={0.7} />
         </g>
+        )
       );
     }
     case "tree":
@@ -1349,6 +1123,112 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
         </g>
       );
     }
+    case "podium":
+      return g(
+        <g>
+          <ellipse cy={6} rx={230} ry={22} fill="#000" opacity={0.4} />
+          <rect x={-190} y={-60} width={380} height={60} fill="#5f3b20" {...line} />
+          <path d="M-130,-60 L-150,-300 H150 L130,-60 Z" fill="#8a5730" {...line} />
+          <path d="M-130,-60 L-150,-300 H150 L130,-60 Z" fill="url(#tn-shL)" />
+          <rect x={-90} y={-250} width={180} height={150} fill="none" stroke="#5f3b20" strokeWidth={10} />
+          <path d="M-175,-300 L-150,-345 H150 L175,-300 Z" fill="#b57a45" {...line} />
+          <path d="M30,-345 q10,-50 -14,-84" fill="none" stroke={INK} strokeWidth={9} />
+          <rect x={-2} y={-466} width={36} height={56} rx={16} fill="#9aa3b5" {...line} />
+        </g>,
+      );
+    case "pillar":
+      return g(
+        <g>
+          <ellipse cx={30} cy={6} rx={230} ry={26} fill="#000" opacity={0.5} />
+          <rect x={-125} y={-1700} width={250} height={1700} fill="#8a5a33" {...line} strokeWidth={8} />
+          {Array.from({ length: 22 }, (_, i) => (
+            <path key={i} d={`M${-112 + rnd(i, 3) * 220},${-1690 + rnd(i, 4) * 1500} q${rnd(i, 5) * 14 - 7},60 0,${90 + rnd(i, 6) * 160}`} stroke="#3a2212" strokeWidth={4} opacity={0.4} fill="none" />
+          ))}
+          <rect x={-125} y={-1700} width={250} height={1700} fill="url(#tn-shL)" />
+          <rect x={-155} y={-100} width={310} height={100} fill="#8a5a33" {...line} strokeWidth={8} />
+          <rect x={-155} y={-100} width={310} height={100} fill="url(#tn-shL)" />
+          {/* 파낸 구멍과 떼어 낸 판자 */}
+          <path d="M-78,-420 L64,-432 L72,-176 L-84,-166 Z" fill="#150c08" {...line} strokeWidth={8} />
+          <path d="M-66,-404 l34,-8 M-60,-340 l22,80 M56,-410 l-18,70 M-40,-190 l80,-12" stroke="#a8703c" strokeWidth={7} opacity={0.8} />
+          <path d="M-84,-166 L72,-176 L86,-152 L-98,-140 Z" fill="#d49a5c" {...line} strokeWidth={5} />
+          <g transform="translate(200,0) rotate(10)">
+            <rect x={-60} y={-260} width={130} height={260} fill="#a06b3c" {...line} />
+            <rect x={-60} y={-260} width={130} height={260} fill="url(#tn-shL)" />
+          </g>
+          {Array.from({ length: 18 }, (_, i) => (
+            <path key={i} d="M0,0 q12,-16 28,-4 q-10,14 -28,4 Z" transform={`translate(${-210 + rnd(i, 7) * 420},${-4 + rnd(i, 8) * 30}) rotate(${rnd(i, 9) * 180})`} fill={["#d9a566", "#b9793f", "#efc78c"][i % 3]} stroke="#4a2b17" strokeWidth={3} />
+          ))}
+        </g>,
+      );
+    case "statue":
+      return g(
+        <g>
+          <ellipse cy={8} rx={520} ry={40} fill="#000" opacity={0.35} />
+          <rect x={-420} y={-130} width={840} height={130} fill="#b9b2a2" {...line} strokeWidth={10} />
+          <rect x={-320} y={-620} width={640} height={490} fill="#cfc8b6" {...line} strokeWidth={10} />
+          <rect x={-320} y={-620} width={640} height={490} fill="url(#tn-shL)" />
+          <rect x={-210} y={-480} width={420} height={210} fill="#8a7a4a" {...line} strokeWidth={8} />
+          {[-430, -380, -330].map((y) => <rect key={y} x={-160} y={y} width={320} height={16} fill="#e6d9a0" />)}
+          <g fill="#6f8a80" {...line} strokeWidth={12}>
+            <path d="M-120,-620 L-90,-1060 H90 L120,-620 Z" />
+            <path d="M-160,-1040 Q-180,-1440 0,-1460 Q180,-1440 160,-1040 Q0,-980 -160,-1040 Z" />
+            <path d="M130,-1380 Q260,-1480 230,-1740 L176,-1740 Q190,-1560 90,-1450 Z" />
+            <path d="M-130,-1380 Q-230,-1240 -150,-1120 L-100,-1150 Q-150,-1250 -80,-1360 Z" />
+            <circle cy={-1570} r={104} />
+            <path d="M-116,-1600 Q-110,-1710 10,-1712 Q116,-1706 128,-1620 Q150,-1612 158,-1600 Q20,-1630 -116,-1600 Z" />
+          </g>
+          <circle cx={204} cy={-1790} r={60} fill="#ffe08a" {...line} strokeWidth={10} />
+          <circle cx={204} cy={-1790} r={260} fill="url(#tn-glow)" opacity={0.6 + 0.1 * Math.sin(f / 6)} style={{ mixBlendMode: "screen" }} />
+        </g>,
+      );
+    case "fountain":
+      return g(
+        <g>
+          <ellipse cy={10} rx={480} ry={60} fill="#8f98a6" {...line} strokeWidth={9} />
+          <ellipse cy={-50} rx={470} ry={56} fill="#6fb6e0" {...line} strokeWidth={9} />
+          <rect x={-46} y={-400} width={92} height={350} fill="#aeb6c2" {...line} />
+          <ellipse cy={-400} rx={210} ry={36} fill="#8f98a6" {...line} />
+          {Array.from({ length: 20 }, (_, i) => {
+            const q = ((f * 1.6 + i * 9) % 45) / 45;
+            const sg = i % 2 ? 1 : -1;
+            return <circle key={i} cx={sg * q * 260} cy={-430 - Math.sin(q * Math.PI) * 170 + q * 340} r={13} fill="#dff2ff" opacity={0.85} />;
+          })}
+        </g>,
+      );
+    case "gears": {
+      const pop = interpolate(f, [0, 10, 14], [0, 1.1, 1], clamp);
+      const cog = (x: number, y: number, r: number, n: number, col: string, rot: number) => (
+        <g transform={`translate(${x},${y}) rotate(${rot})`}>
+          {Array.from({ length: n }, (_, k) => <rect key={k} x={-r * 0.13} y={-r * 1.17} width={r * 0.26} height={r * 0.34} rx={4} fill={col} stroke={INK} strokeWidth={6} transform={`rotate(${(360 / n) * k})`} />)}
+          <circle r={r} fill={col} stroke={INK} strokeWidth={8} />
+          <circle r={r} fill="url(#tn-ballL)" opacity={0.7} />
+          <circle r={r * 0.55} fill={tone(col, -0.4)} stroke={INK} strokeWidth={6} />
+          <rect x={-r * 0.55} y={-8} width={r * 1.1} height={16} fill={col} />
+          <rect x={-8} y={-r * 0.55} width={16} height={r * 1.1} fill={col} />
+          <circle r={r * 0.17} fill="#2a2a32" stroke={INK} strokeWidth={5} />
+        </g>
+      );
+      return (
+        <g transform={`translate(${p.x * W},${OVER_Y}) scale(${pop})`}>
+          <circle r={300} fill="url(#tn-glow)" opacity={0.35} style={{ mixBlendMode: "screen" }} />
+          {cog(-70, 30, 130, 12, "#d9a441", f * 2)}
+          {cog(106, -66, 84, 8, "#aeb6c2", -f * 3 + 12)}
+          {cog(84, 120, 62, 7, "#c9713a", -f * 4.2)}
+        </g>
+      );
+    }
+    case "object": {
+      const body = p.icon ? (OBJECTS as Record<string, string>)[p.icon] : undefined;
+      if (!body) return null;
+      const pop = interpolate(f, [0, 9, 14], [0, 1.16, 1], clamp);
+      const size = 330 * (p.scale ?? 1);
+      return (
+        <g transform={`translate(${p.x * W},${OVER_Y + Math.sin(f / 13) * 14}) rotate(${Math.sin(f / 19) * 4}) scale(${pop})`}>
+          <circle r={size * 0.95} fill="url(#tn-glow)" opacity={0.42} style={{ mixBlendMode: "screen" }} />
+          <svg x={-size / 2} y={-size / 2} width={size} height={size} viewBox="0 0 32 32" style={{ overflow: "visible", filter: "drop-shadow(0 0 1px #12121a) drop-shadow(0 0 1px #12121a) drop-shadow(0 10px 14px rgba(0,0,0,.45))" }} dangerouslySetInnerHTML={{ __html: body }} />
+        </g>
+      );
+    }
     case "magnifier":
       return (
         <g transform={`translate(${p.x * W + Math.sin(f / 14) * 70},${OVER_Y - 20 + Math.cos(f / 11) * 30}) rotate(-22) scale(${OVER_S})`}>
@@ -1364,7 +1244,6 @@ const Prop: React.FC<{ p: ToonProp; f: number; total: number; cam: Cam; L: Light
 
 /* ───────────────────────── 인물 ───────────────────────── */
 
-const TORSO = "M-46,10 L-54,-112 Q-54,-144 -24,-144 L24,-144 Q54,-144 54,-112 L46,10 Q0,26 -46,10 Z";
 
 type Hat = "flat" | "beanie" | "cap" | "wig" | "fedora" | "helmet" | "bun" | "hair" | "sailor" | "none";
 interface RoleLook {
@@ -1425,13 +1304,14 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const t = interpolate(f, [0, total * 0.85], [0, 1], clamp);
   const z0 = a.z ?? 0.12 + i * 0.14;
   const z = lerp(z0, a.toZ ?? z0, t);
-  const s = sOf(z) * (a.scale ?? 1) * (ROLE[a.role].size ?? 1);
+  const zc = z - cz(cam);
+  const s = sOf(zc) * (a.scale ?? 1) * (ROLE[a.role].size ?? 1);
   const xN = lerp(a.x, a.toX ?? a.x, t);
   const travelling = (a.toX !== undefined || a.toZ !== undefined) && t < 1;
   const dir = a.toX !== undefined ? Math.sign(a.toX - a.x) || 1 : a.x > 0.5 ? -1 : 1;
   // 1960년 이전의 일꾼: 납작모자·조끼·셔츠
   const oldWorker = !!a.old && a.role === "worker";
-  const R: RoleLook = oldWorker ? { ...ROLE.worker, top: "#d8d0bc", pants: "#4a4038", hat: "flat", hatColor: "#5d5143" } : ROLE[a.role];
+  const R: RoleLook = oldWorker ? { ...ROLE.worker, top: "#d8d0bc", pants: "#4a4038", hat: "flat", hatColor: "#5d5143" } : a.old && a.role === "woman" ? { ...ROLE.woman, top: "#8a4f58", pants: "#4a2f38" } : a.old && a.role === "man" ? { ...ROLE.man, top: "#4f5a6b", pants: "#33343c" } : ROLE[a.role];
   const sleeve = a.role === "thief" ? "#22222e" : R.top;
   const sil = a.role === "shadow";
   const cyc = a.pose === "walk" || a.pose === "run" || a.pose === "sneak" || a.pose === "carry" || a.pose === "rescue";
@@ -1440,23 +1320,32 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const ph = f / speed + i * 1.7;
   const sn = moving ? Math.sin(ph) : 0;
   const cs = moving ? Math.cos(ph) : 0;
-  const stride = a.pose === "run" ? 82 : a.pose === "sneak" ? 44 : 46;
+  const stride = a.pose === "run" ? 104 : a.pose === "sneak" ? 56 : 60;
   const lift = a.pose === "run" ? 54 : a.pose === "sneak" ? 34 : 24;
   const crouch = a.pose === "sneak" ? 30 : a.pose === "run" ? 10 : 0;
   const bob = moving ? -Math.abs(cs) * (a.pose === "run" ? 16 : 7) : Math.sin(f / 16 + i) * 2.5;
   const jump = a.pose === "cheer" ? -Math.abs(Math.sin(f / 5 + i)) * 52 : 0;
   const squash = a.pose === "cheer" ? 1 + Math.max(0, 0.06 - Math.abs(Math.sin(f / 5 + i)) * 0.3) : 1;
   const shake = a.pose === "shock" ? Math.sin(f * 1.7) * 4 : 0;
-  const lean = a.pose === "run" ? 16 : a.pose === "sneak" ? 20 : a.pose === "carry" ? 9 : a.pose === "rescue" ? 13 : a.pose === "shock" ? -9 : a.pose === "point" ? 3 : a.role === "elder" ? 7 : 0;
+  const lean = a.pose === "run" ? 16 : a.pose === "sneak" ? 20 : a.pose === "carry" ? 9 : a.pose === "rescue" ? 13 : a.pose === "shock" ? -9 : a.pose === "point" ? 3 : a.pose === "work" ? 15 : a.pose === "crouch" ? 30 : a.pose === "mourn" ? 7 : a.role === "elder" ? 7 : 0;
 
-  const hip: V2 = { x: 0, y: -158 + crouch + bob };
+  const low = a.pose === "work" ? 100 : a.pose === "sit" ? 74 : a.pose === "crouch" ? 124 : 0;
+  const hip: V2 = { x: 0, y: -205 + low + crouch + bob };
   // 발(가까운 쪽 = A, 먼 쪽 = B)
   const footA: V2 = moving ? { x: sn * stride, y: -Math.max(0, cs) * lift } : { x: 24, y: 0 };
   const footB: V2 = moving ? { x: -sn * stride, y: -Math.max(0, -cs) * lift } : { x: -22, y: 0 };
   // 서 있을 때는 다리를 거의 펴서(무릎이 굽어 엉거주춤해 보이던 것) 그린다
-  const seg = moving ? 86 : 75;
+  const seg = moving ? 110 : 95.6;
   const legA = ik({ x: 8, y: hip.y }, { x: footA.x, y: footA.y - 14 }, seg, seg, -1);
   const legB = ik({ x: -8, y: hip.y }, { x: footB.x, y: footB.y - 14 }, seg, seg, -1);
+  // 무릎 꿇기·앉기·웅크리기: 다리 모양을 정해 둔다
+  const fix = (k: V2[], g: V2[]) => {
+    [legA[0], legA[1]] = k;
+    [legB[0], legB[1]] = g;
+  };
+  if (a.pose === "work") fix([{ x: 84, y: -112 }, { x: 74, y: -14 }], [{ x: -6, y: -20 }, { x: -104, y: -16 }]);
+  if (a.pose === "sit") fix([{ x: 92, y: -126 }, { x: 88, y: -14 }], [{ x: 72, y: -122 }, { x: 60, y: -14 }]);
+  if (a.pose === "crouch") fix([{ x: 82, y: -106 }, { x: 46, y: -14 }], [{ x: 62, y: -92 }, { x: -6, y: -14 }]);
 
   // 윗몸 좌표계(엉덩이가 원점). 어깨·손
   const shA: V2 = { x: 34, y: -124 };
@@ -1521,19 +1410,51 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
     hA = { x: 116 + Math.sin(f / 3) * 24, y: -236 };
     bA = 1;
   }
-  const armA = ik(shA, hA, 68, 68, bA);
-  const armB = ik(shB, hB, 68, 68, bB);
+  // 망치질: 천천히 들었다가 빠르게 내리친다
+  const beat = ((f + i * 9) % 20) / 20;
+  const swing = beat < 0.62 ? beat / 0.62 : 1 - (beat - 0.62) / 0.14;
+  const hit = Math.max(0, Math.min(1, swing));
+  if (a.pose === "work") {
+    hA = { x: 118, y: -84 };
+    hB = { x: lerp(104, 34, hit), y: lerp(-112, -218, hit) };
+    bA = 1;
+    bB = 1;
+  }
+  if (a.pose === "sit") {
+    hA = { x: 84, y: -14 };
+    hB = { x: 62, y: -10 };
+  }
+  if (a.pose === "crouch") {
+    hA = { x: 84, y: -62 };
+    hB = { x: 70, y: -40 };
+  }
+  if (a.pose === "mourn") {
+    hA = { x: 36, y: -58 };
+    hB = { x: 26, y: -52 };
+    bA = 1;
+    bB = -1;
+  }
+  if (a.pose === "speech") {
+    hA = { x: 104 + Math.sin(f / 6) * 16, y: -222 + Math.sin(f / 4.3) * 34 };
+    hB = { x: 66, y: -70 };
+    bA = 1;
+    bB = 1;
+  }
+  const armA = ik(shA, hA, 74, 74, bA);
+  const armB = ik(shB, hB, 74, 74, bB);
 
   const face = a.face ?? "neutral";
-  const blink = (f + i * 37) % 96 < 4;
-  const X = xN * W - cam.x * sOf(z) + shake;
-  const Y = yOf(z);
+  const blink = a.pose === "mourn" || (f + i * 37) % 96 < 4;
+  const speaking = a.pose === "talk" || a.pose === "speech" || a.pose === "point";
+  const mouthOpen = speaking ? Math.abs(Math.sin(f / 2.6 + i)) * (0.5 + 0.5 * Math.abs(Math.sin(f / 9))) : 0;
+  const X = VPX + (((xN - 0.5) * W) / sOf(z) - cam.x) * sOf(zc) + shake;
+  const Y = yOf(zc) - (a.h ?? 0) * sOf(zc);
   // 빛이 화면 왼쪽에서 오면, 몸이 좌우로 뒤집힌 인물은 음영도 뒤집는다
   const litLeft = (L.key === "left") === (dir === 1);
   const shd = litLeft ? "url(#tn-shL)" : "url(#tn-shR)";
   const ball = litLeft ? "url(#tn-ballL)" : "url(#tn-ballR)";
   const shDir = L.key === "left" ? 1 : -1;
-  const headTilt = a.pose === "shock" ? -8 : a.pose === "sneak" ? -14 : a.pose === "run" ? -8 : a.pose === "read" ? 10 : a.pose === "think" ? 6 : sn * 2.5 + Math.sin(f / 20 + i) * 1.5;
+  const headTilt = a.pose === "shock" ? -8 : a.pose === "sneak" ? -14 : a.pose === "run" ? -8 : a.pose === "read" ? 10 : a.pose === "think" ? 6 : a.pose === "mourn" ? 20 : a.pose === "crouch" ? -16 : a.pose === "work" ? 6 : sn * 2.5 + Math.sin(f / 20 + i) * 1.5;
   const mask = a.role === "thief";
   const eyeInk = INK;
 
@@ -1542,6 +1463,13 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
       {/* 바닥 그림자: 빛 반대쪽으로 늘어짐 */}
       <ellipse cx={X + shDir * 60 * s * L.shadowLen} cy={Y + 6 * s} rx={(96 + 70 * L.shadowLen) * s} ry={(17 + jump * 0.08) * s} fill="#000" opacity={L.shadow * (1 + jump / 160)} filter="url(#tn-b8)" />
       <g transform={`translate(${X},${Y + jump}) scale(${s * dir},${s})`}>
+        {a.pose === "sit" ? (
+          <g>
+            <path d="M-62,-96 L-70,0 M58,-96 L66,0" stroke={INK} strokeWidth={26} strokeLinecap="round" />
+            <path d="M-62,-96 L-70,0 M58,-96 L66,0" stroke="#7a5230" strokeWidth={15} strokeLinecap="round" />
+            <rect x={-82} y={-112} width={164} height={24} rx={6} fill="#a8743f" {...line} />
+          </g>
+        ) : null}
         {/* 먼 쪽 다리 */}
         <Limb p={[{ x: -8, y: hip.y }, legB[0], legB[1]]} w={34} color={R.pants} far />
         <ellipse cx={legB[1].x + 16} cy={legB[1].y + 8} rx={34} ry={15} fill={tone(R.shoe, -0.3)} {...line} strokeWidth={5} />
@@ -1569,6 +1497,14 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
           {/* 먼 쪽 팔 */}
           <Limb p={[shB, armB[0], armB[1]]} w={26} color={sleeve} far />
           <circle cx={armB[1].x} cy={armB[1].y} r={17} fill={tone(R.skin, -0.3)} {...line} strokeWidth={5} />
+          {a.pose === "work" ? (
+            <g transform={`translate(${armB[1].x},${armB[1].y}) rotate(${lerp(74, -18, hit)})`}>
+              <rect x={-8} y={-96} width={16} height={128} rx={6} fill="#b9743a" {...line} strokeWidth={5} />
+              <rect x={-40} y={-126} width={80} height={38} rx={7} fill="#8a93a0" {...line} strokeWidth={5} />
+              <rect x={-32} y={-120} width={64} height={8} fill="#fff" opacity={0.5} />
+              <circle r={17} fill={tone(R.skin, -0.2)} {...line} strokeWidth={5} />
+            </g>
+          ) : null}
         </g>
         {/* 가까운 쪽 다리 */}
         <Limb p={[{ x: 8, y: hip.y }, legA[0], legA[1]]} w={36} color={R.pants} />
@@ -1580,8 +1516,8 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
           {/* 긴 옷자락 */}
           {R.long ? (
             <g>
-              <path d={`M-48,0 L${-62 - sn * 8},92 Q0,108 ${62 + sn * 8},92 L48,0 Z`} fill={R.top} {...line} />
-              <path d={`M-48,0 L${-62 - sn * 8},92 Q0,108 ${62 + sn * 8},92 L48,0 Z`} fill={shd} />
+              <path d={`M-48,0 L${-62 - sn * 8},${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 60 : 128} Q0,${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 74 : 146} ${62 + sn * 8},${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 60 : 128} L48,0 Z`} fill={R.top} {...line} />
+              <path d={`M-48,0 L${-62 - sn * 8},${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 60 : 128} Q0,${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 74 : 146} ${62 + sn * 8},${a.pose === "sit" || a.pose === "work" || a.pose === "crouch" ? 60 : 128} L48,0 Z`} fill={shd} />
             </g>
           ) : null}
           {/* 몸통 */}
@@ -1663,7 +1599,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
           {/* 목 */}
           <rect x={-13} y={-166} width={30} height={30} rx={10} fill={tone(R.skin, -0.18)} />
           {/* 머리 */}
-          <g transform={`translate(8,-232) rotate(${headTilt})`}>
+          <g transform={`translate(8,-216) rotate(${headTilt}) scale(0.82)`}>
             {R.hat === "bun" ? <circle cx={-66} cy={-52} r={36} fill="#3a2a22" {...line} /> : null}
             {R.hat === "wig" ? <path d="M-98,84 Q-128,-104 0,-108 Q128,-104 98,84 Q74,96 60,66 L-60,66 Q-74,96 -98,84 Z" fill="#ebe7da" {...line} /> : null}
             {/* 귀 */}
@@ -1691,7 +1627,8 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
                   return (
                     <g key={k}>
                       <ellipse cx={ex} cy={-4} rx={er} ry={ry} fill="#fff" stroke={mask ? "none" : INK} strokeWidth={3.5} />
-                      <circle cx={ex + 4} cy={face === "sly" ? -3 : -2} r={Math.min(pr, ry - 1)} fill={eyeInk} />
+                      <circle cx={ex + 4 + Math.sin(f / 31 + i) * 1.6} cy={face === "sly" ? -3 : -2} r={Math.min(pr, ry - 1)} fill={mask ? eyeInk : "#4a2f20"} />
+                      <circle cx={ex + 4 + Math.sin(f / 31 + i) * 1.6} cy={face === "sly" ? -3 : -2} r={Math.min(pr, ry - 1) * 0.55} fill={eyeInk} />
                       <circle cx={ex + 1} cy={-6} r={2.6} fill="#fff" />
                     </g>
                   );
@@ -1724,7 +1661,9 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
             {/* 코 */}
             <path d="M40,6 q14,12 0,20" fill="none" stroke={tone(R.skin, -0.4)} strokeWidth={5} strokeLinecap="round" />
             {/* 입 */}
-            {face === "scared" ? (
+            {speaking && face !== "scared" ? (
+              <ellipse cx={36} cy={46} rx={17} ry={4 + mouthOpen * 15} fill="#5a1f1f" stroke={INK} strokeWidth={5} />
+            ) : face === "scared" ? (
               <ellipse cx={36} cy={48} rx={15} ry={19 + Math.sin(f / 3) * 3} fill="#5a1f1f" stroke={INK} strokeWidth={4} />
             ) : face === "happy" ? (
               <path d="M8,36 Q36,74 62,34 Z" fill="#5a1f1f" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
@@ -1812,8 +1751,18 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
           {/* 가까운 쪽 팔 */}
           <Limb p={[shA, armA[0], armA[1]]} w={28} color={sleeve} />
           <g transform={`translate(${armA[1].x},${armA[1].y})`}>
-            <circle r={18} fill={R.skin} {...line} strokeWidth={5} />
-            <circle r={18} fill={ball} />
+            {a.pose === "work" ? (
+              <g transform="rotate(4)">
+                <rect x={-22} y={-10} width={56} height={20} rx={8} fill="#b9743a" {...line} strokeWidth={5} />
+                <rect x={34} y={-6} width={66} height={12} fill="#cfd6de" {...line} strokeWidth={4} />
+                {beat > 0.72 && beat < 0.98
+                  ? [0, 1, 2, 3, 4].map((k) => <path key={k} d="M0,0 l12,-5 l3,10 Z" transform={`translate(${100 - (beat - 0.72) * (160 + k * 90)},${-(beat - 0.72) * (k * 90 - 120)}) rotate(${k * 70})`} fill="#efc78c" stroke="#4a2b17" strokeWidth={2.5} />)
+                  : null}
+              </g>
+            ) : null}
+            <path d="M-6,-17 Q4,-34 14,-26 Q20,-18 12,-10" fill={R.skin} {...line} strokeWidth={5} />
+            <rect x={-18} y={-17} width={38} height={35} rx={15} fill={R.skin} {...line} strokeWidth={5} />
+            <path d="M6,-4 H19 M6,5 H19" stroke={sil ? "none" : tone(R.skin, -0.35)} strokeWidth={3} strokeLinecap="round" />
             {a.pose === "point" ? <rect x={10} y={-7} width={30} height={13} rx={6} fill={R.skin} {...line} strokeWidth={4} /> : null}
             {a.pose === "read" ? (
               <g transform="translate(-6,-44) rotate(-8)">
@@ -1868,18 +1817,9 @@ const Atmos: React.FC<{ place: ToonPlace; f: number; cam: Cam; L: Light }> = ({ 
 
 /** 카메라 바로 앞의 흐릿한 물체(초점이 인물에 맞은 느낌) */
 const Foreground: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
-  const indoor = isIndoor(place);
-  const sh = -cam.x * 3.4;
+  const sh = -cam.x * 2.4;
   const col = place === "field-day" ? "#143a22" : place === "farm-dusk" ? "#1c0f1c" : place === "snow-mountain" ? "#dfe8f5" : place === "desert-day" ? "#7a5226" : place === "cliff-day" ? "#4a3a26" : place === "mountain-day" ? "#2f3a24" : place === "battlefield" ? "#171014" : place === "sea-day" ? "#6a5a36" : place === "city-day" ? "#2a2e3a" : "#04060f";
-  const bare = place === "snow-mountain" || place === "cliff-day" || place === "battlefield" || place === "mountain-day" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night";
-  if (indoor) {
-    return (
-      <g filter="url(#tn-b18)" opacity={0.92}>
-        <path d={`M${-200 + sh},${H} L${-200 + sh},1380 Q${-40 + sh},1300 ${150 + sh},1400 L${230 + sh},${H} Z`} fill="#06070d" />
-        <rect x={980 + sh} y={-50} width={260} height={H + 100} fill="#06070d" />
-      </g>
-    );
-  }
+  const bare = place === "snow-mountain" || place === "cliff-day" || place === "battlefield" || place === "mountain-day" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night" || place === "camp-night" || place === "border-night" || place === "ruins-day";
   return (
     <g>
       <g filter="url(#tn-b18)" opacity={0.95}>
@@ -1902,6 +1842,9 @@ const Foreground: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place
   );
 };
 
+/** 깊이 방향 카메라가 먹는 장소(바닥이 세계 좌표로 그려진 곳) */
+const DOLLY_OUT: readonly ToonPlace[] = ["field-day", "farm-dusk", "forest-night", "snow-mountain", "desert-day", "mountain-day", "battlefield", "camp-night", "border-night", "ruins-day"];
+
 /** 만화 장면 한 컷. sceneOffset: 같은 장면이 여러 컷에 이어질 때 장면 첫 컷부터 지난 프레임, sceneFrames: 장면 전체 길이 */
 export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFrames: number }> = ({ spec, sceneOffset, sceneFrames }) => {
   const f = useCurrentFrame() + sceneOffset;
@@ -1909,38 +1852,120 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   const total = Math.max(fps, sceneFrames);
   const p = interpolate(f, [0, total], [0, 1], { extrapolateRight: "clamp" });
   const mode = spec.cam ?? "right";
-  // 카메라: 옆으로 흐르면서(깊이마다 다르게 움직여 입체로 보임) 천천히 다가간다
-  const cam: Cam = { x: mode === "push" ? lerp(-12, 12, p) : (mode === "left" ? -1 : 1) * lerp(-62, 62, p) };
-  const zoom = lerp(1.02, mode === "push" ? 1.16 : 1.09, ease(p));
+  const indoor = isIndoor(spec.place);
+  const aerial = spec.place === "aerial-day" || spec.place === "aerial-night";
+  const deep = indoor || aerial || spec.place === "plaza-day" || spec.place === "plaza-night" || DOLLY_OUT.includes(spec.place);
+  const shot = spec.shot ?? "wide";
+  const e = ease(p);
+  // 처음에 확 물러나거나 다가간 뒤 천천히 이어지는 움직임
+  const swoop = interpolate(f, [0, total * 0.92], [0, 1], { ...clamp, easing: Easing.bezier(0.35, 0, 0.3, 1) });
+
+  // 연설: 말하는 사람은 멀리 단상 위, 앞은 청중의 뒷모습
+  const stage = spec.crowd === "audience" && spec.actors[0]?.pose === "speech";
+  const actors: ToonActor[] = stage
+    ? spec.actors.slice(0, 1).map((a) => ({ ...a, x: 0.5, toX: undefined, z: 2.3, h: indoor ? 130 : 200 }))
+    : spec.actors;
+
+  // ① 앞뒤 이동(깊이)
+  let camZ = 0;
+  let zoom = 1;
+  let focusY = 700;
+  const [zs, ze] = stage ? [-0.5, 1.5] : mode === "reveal" ? [0.02, shot === "epic" ? -1.45 : -0.85] : mode === "dolly" ? [shot === "epic" ? -1.5 : -1.0, -0.02] : shot === "epic" ? [-1.35, -1.05] : shot === "wide" ? [-0.42, -0.2] : [-0.08, 0.02];
+  const zt = mode === "reveal" || mode === "dolly" ? swoop : e;
+  if (deep) camZ = lerp(zs, ze, zt) + (mode === "reveal" ? -0.12 : 0.06) * p;
+  else zoom = mode === "reveal" ? lerp(1.9, 1.02, swoop) : mode === "dolly" ? lerp(1.02, 1.75, swoop) : lerp(1.02, 1.1, e);
+  // ② 화면 안에서 당기기: 세로 화면 아래가 빈 바닥으로 남지 않게 기본도 조금 당긴다
+  if (deep && !aerial) zoom = 1.16;
+  if (shot === "medium") zoom = Math.max(zoom, lerp(1.85, 2.05, e));
+  if (shot === "close") zoom = lerp(2.95, 3.3, e);
+  if (mode === "tilt") {
+    zoom = Math.max(zoom, lerp(1.5, 1.16, e));
+    focusY = lerp(160, 790, swoop);
+  }
+  const [jx, jy] = shakeOf(spec.fx, f, total);
+  if (spec.fx === "explosion") zoom = Math.max(zoom, 1.06);
+
+  const side = mode === "left" ? -1 : mode === "right" ? 1 : 0.35;
+  const cam: Cam = { x: side * lerp(-95, 95, p), z: camZ };
   const L0 = LIGHTS[spec.place];
   const flip = !!spec.flip;
   // 배경을 뒤집으면 빛도 반대쪽에서 온다
   const L: Light = flip ? { ...L0, key: L0.key === "left" ? "right" : "left", bloom: L0.bloom ? { ...L0.bloom, x: W - L0.bloom.x } : undefined } : L0;
-  const bgCam: Cam = flip ? { x: -cam.x } : cam;
-  const shot = spec.zoom ?? 1;
-  // 가까이 잡을 때는 첫 인물 쪽으로
-  const ox = shot > 1.2 && spec.actors[0] ? Math.min(0.8, Math.max(0.2, 0.5 + (spec.actors[0].x - 0.5) * 1.5)) * 100 : 50;
-  const indoor = isIndoor(spec.place);
+  const bgCam: Cam = flip ? { x: -cam.x, z: camZ } : cam;
+  const mirror = (el: React.ReactNode, key: string) =>
+    flip ? (
+      <g key={key} transform={`translate(${W},0) scale(-1,1)`}>
+        {el}
+      </g>
+    ) : (
+      el
+    );
+
   type Item = { z: number; el: React.ReactNode };
   const items: Item[] = [];
+  const set = buildSet(spec.place, f, bgCam);
+  const crowded = !!spec.crowd;
+  [...(set?.items ?? []), ...outdoorItems(spec.place, f, bgCam)].forEach((it, n) => {
+    // 청중이 찬 홀에서는 탁자를 빼 사람이 잘 보이게
+    if (crowded && (spec.place === "hall" || spec.place === "hall-night") && String((it.el as React.ReactElement).key).startsWith("fu")) return;
+    items.push({ z: it.z, el: mirror(it.el, `m${n}`) });
+  });
   (spec.props ?? []).forEach((pr, i) => {
     if (OVERLAY_PROPS.includes(pr.kind)) return;
-    items.push({ z: pr.z ?? PROP_Z[pr.kind], el: <Prop key={`p${i}`} p={pr} f={f} total={total} cam={cam} L={L} /> });
+    if (stage && pr.kind === "podium") return;
+    const pz = pr.z ?? PROP_Z[pr.kind];
+    const q = pr.kind === "plane" && spec.old ? { ...pr, scale: 0.99 } : pr;
+    items.push({ z: pz, el: <Prop key={`p${i}`} p={q} f={f} total={total} cam={cam} L={L} /> });
   });
-  spec.actors.forEach((a, i) => {
+  actors.forEach((a, i) => {
     const z0 = a.z ?? 0.12 + i * 0.14;
     items.push({ z: lerp(z0, a.toZ ?? z0, Math.min(1, f / (total * 0.85))), el: <Actor key={`a${i}`} a={a} f={f} total={total} i={i} cam={cam} L={L} /> });
   });
-  items.sort((a, b) => b.z - a.z);
+  if (stage) items.push({ z: 2.2, el: <Prop key="pod" p={{ kind: "podium", x: 0.5, z: 2.2 }} f={f} total={total} cam={cam} L={L} /> });
+  if (spec.crowd) {
+    const main = actors[0];
+    items.push(
+      ...crowdItems(spec.crowd, f, cam, L, {
+        old: !!spec.old,
+        indoor,
+        seated: indoor,
+        z0: stage ? 0.1 : 0.6,
+        z1: stage ? 1.85 : 2.6,
+        keep: main && !stage ? ((lerp(main.x, main.toX ?? main.x, p) - 0.5) * W) / sOf(0.12) : undefined,
+      }),
+    );
+  }
+  items.push(...fxItems(spec.fx, f, total, cam));
+  const shown = items.filter((it) => it.z - camZ > -0.5).sort((a, b) => b.z - a.z);
   const mag = (spec.props ?? []).filter((pr) => OVERLAY_PROPS.includes(pr.kind));
+
+  // ③ 화면 중심: 인물 쪽으로 맞추되 그림 밖이 보이지 않게 자른다
+  let focusX = 540;
+  if (actors.length && !stage && shot !== "epic" && shot !== "wide") {
+    const at = actors.slice(0, shot === "close" ? 1 : 2).map((a, i) => {
+      const z0 = a.z ?? 0.12 + i * 0.14;
+      const sz = sOf(z0 - camZ);
+      const size = (ROLE[a.role].size ?? 1) * (a.scale ?? 1);
+      const lowPose = a.pose === "work" ? 100 : a.pose === "sit" ? 74 : a.pose === "crouch" ? 124 : 0;
+      return { x: VPX + (((lerp(a.x, a.toX ?? a.x, p) - 0.5) * W) / sOf(z0) - cam.x) * sz, y: yOf(z0 - camZ) - ((shot === "close" ? 395 : 300) - lowPose) * sz * size };
+    });
+    // 기둥을 파는 장면은 기둥까지 화면에 담는다
+    const post = (spec.props ?? []).find((pr) => pr.kind === "pillar");
+    if (post && at.length === 1 && shot === "medium") at.push({ x: VPX + (((post.x - 0.5) * W) / sOf(0.3) - cam.x) * sOf(0.3 - camZ), y: at[0].y - 60 });
+    focusX = at.reduce((n, q) => n + q.x, 0) / at.length;
+    if (mode !== "tilt") focusY = at.reduce((n, q) => n + q.y, 0) / at.length;
+    if (at.length === 2) zoom = Math.min(zoom, Math.max(1.05, 900 / (Math.abs(at[0].x - at[1].x) + 270)));
+  }
+  const goalY = shot === "close" ? 690 : 720;
+  const fit = (v: number, size: number) => Math.min(0, Math.max(size - size * zoom, v));
+  const tx = fit(540 - focusX * zoom + jx, W);
+  const ty = fit((shot === "wide" || shot === "epic") && mode !== "tilt" && !actors.length ? 800 - 800 * zoom + jy : goalY - focusY * zoom + jy, H);
   return (
-    <AbsoluteFill style={{ backgroundColor: "#070912" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ transform: `scale(${zoom * shot})`, transformOrigin: `${ox}% 46%` }}>
+    <AbsoluteFill style={{ backgroundColor: "#070912", overflow: "hidden" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, transformOrigin: "0 0" }}>
         <Defs />
-        <g transform={flip ? `translate(${W},0) scale(-1,1)` : undefined}>
-          {indoor ? <Indoor place={spec.place} f={f} cam={bgCam} /> : <Outdoor place={spec.place} f={f} cam={bgCam} />}
-        </g>
-        {items.map((it) => it.el)}
+        <g transform={flip ? `translate(${W},0) scale(-1,1)` : undefined}>{set ? set.base : <Outdoor place={spec.place} f={f} cam={bgCam} />}</g>
+        {shown.map((it) => it.el)}
         <Atmos place={spec.place} f={f} cam={cam} L={L} />
         {/* 색 보정: 위는 차갑게·어둡게, 아래는 살짝 따뜻하게 */}
         <defs>
@@ -1951,7 +1976,12 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
           </linearGradient>
         </defs>
         <rect width={W} height={H} fill={`url(#tn-grade-${spec.place})`} />
-        <Foreground place={spec.place} f={f} cam={cam} />
+        {aerial ? null : <rect y={1080} width={W} height={H - 1080} fill="url(#tn-floorshade)" />}
+        {set || crowded || shot === "close" ? null : <Foreground place={spec.place} f={f} cam={cam} />}
+      </svg>
+      {/* 화면에 붙어 있는 것: 효과·떠 있는 소품(카메라가 움직여도 크기 그대로) */}
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+        <FxOverlay fx={spec.fx} f={f} total={total} />
         {mag.map((pr, i) => (
           <Prop key={`m${i}`} p={pr} f={f} total={total} cam={cam} L={L} />
         ))}

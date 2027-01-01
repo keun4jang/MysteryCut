@@ -4,23 +4,34 @@
  */
 import { z } from "zod";
 
-export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day", "mountain-day", "cliff-day", "battlefield"] as const;
-export const TOON_INDOOR = ["room", "court", "office", "hospital", "prison"] as const;
+export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day", "mountain-day", "cliff-day", "battlefield", "plaza-day", "plaza-night", "aerial-day", "aerial-night", "camp-night", "border-night", "ruins-day"] as const;
+export const TOON_INDOOR = ["room", "court", "office", "hospital", "prison", "hall", "hall-night", "palace", "archive", "factory", "cave"] as const;
 export const TOON_PLACES = [...TOON_OUTDOOR, ...TOON_INDOOR] as const;
 export const TOON_ROLES = ["man", "woman", "thief", "police", "judge", "detective", "worker", "shadow", "doctor", "soldier", "sailor", "elder", "child", "farmer", "pilot"] as const;
-export const TOON_POSES = ["stand", "walk", "run", "point", "shock", "carry", "cheer", "sneak", "think", "talk", "read", "wave", "rescue"] as const;
+export const TOON_POSES = ["stand", "walk", "run", "point", "shock", "carry", "cheer", "sneak", "think", "talk", "read", "wave", "rescue", "work", "sit", "crouch", "mourn", "speech"] as const;
 export const TOON_FACES = ["neutral", "scared", "angry", "happy", "sly", "sad"] as const;
 export const TOON_PROPS = [
   "train", "truck", "car", "ship", "boat", "plane", "moneybags", "signal", "house", "table", "desk", "tree", "rock", "tent",
   "crate", "safe", "bed", "campfire", "lighthouse", "footprints", "medkit", "stretcher", "rope", "sandbags", "magnifier", "question", "document", "clock", "medal",
+  "podium", "pillar", "gears", "statue", "fountain", "object",
 ] as const;
-export const TOON_CAMS = ["right", "left", "push"] as const;
+export const TOON_CAMS = ["right", "left", "push", "reveal", "dolly", "tilt"] as const;
+export const TOON_CROWDS = ["audience", "onlookers", "panic", "cheer", "march"] as const;
+export const TOON_FX = ["explosion", "fire", "rain", "storm", "fog", "searchlight", "spotlight", "sparks", "confetti", "leaves"] as const;
+export const TOON_SHOTS = ["epic", "wide", "medium", "close"] as const;
+/** 이야기 속 물건 그림(Fluent Emoji, MIT) — src/remotion/assets/toonObjects.json 에 있는 것만 */
+export const TOON_OBJECTS = ["airplane", "amphora", "anchor", "axe", "balance-scale", "bell", "bomb", "bone", "books", "bow-and-arrow", "briefcase", "broken-chain", "bus", "camera", "candle", "castle", "chains", "classical-building", "closed-book", "coffin", "coin", "compass", "crown", "crystal-ball", "deer", "diya-lamp", "dna", "dog-face", "door", "dove", "eagle", "envelope", "eye", "fire", "flashlight", "fountain-pen", "framed-picture", "gear", "gem-stone", "ghost", "globe-showing-europe-africa", "hammer-and-wrench", "hammer-and-pick", "hole", "hourglass-not-done", "identification-card", "key", "ladder", "light-bulb", "link", "locked", "locomotive", "love-letter", "luggage", "magnifying-glass-tilted-left", "mantelpiece-clock", "medical-symbol", "megaphone", "microscope", "military-helmet", "military-medal", "moai", "money-bag", "motorcycle", "movie-camera", "necktie", "newspaper", "oil-drum", "old-key", "open-book", "package", "parachute", "passenger-ship", "paw-prints", "pick", "pill", "police-car", "postbox", "ring", "rocket", "rose", "sailboat", "scroll", "shield", "ship", "skull", "snake", "speedboat", "spider", "stethoscope", "stopwatch", "studio-microphone", "telescope", "television", "test-tube", "thermometer", "ticket", "toolbox", "top-hat", "tractor", "trophy", "umbrella", "volcano", "warning", "watch", "wolf", "wood", "world-map", "wrench", "t-rex", "tiger", "bear", "owl", "cat", "snow-capped-mountain"] as const;
 
 export type ToonPlace = (typeof TOON_PLACES)[number];
 export type ToonRole = (typeof TOON_ROLES)[number];
 export type ToonPose = (typeof TOON_POSES)[number];
 export type ToonFace = (typeof TOON_FACES)[number];
 export type ToonPropKind = (typeof TOON_PROPS)[number];
+
+export type ToonCrowd = (typeof TOON_CROWDS)[number];
+export type ToonFx = (typeof TOON_FX)[number];
+export type ToonShot = (typeof TOON_SHOTS)[number];
+export type ToonObject = (typeof TOON_OBJECTS)[number];
 
 export interface ToonActor {
   role: ToonRole;
@@ -36,6 +47,8 @@ export interface ToonActor {
   scale?: number;
   /** 1960년 이전 이야기: 안전모·형광 조끼 대신 납작모자·조끼 */
   old?: boolean;
+  /** 바닥에서 들어 올린 높이(단상 위) */
+  h?: number;
 }
 export interface ToonProp {
   kind: ToonPropKind;
@@ -43,6 +56,8 @@ export interface ToonProp {
   toX?: number;
   z?: number;
   scale?: number;
+  /** kind 가 object 일 때 어떤 물건인지 */
+  icon?: ToonObject;
 }
 export interface ToonSpec {
   place: ToonPlace;
@@ -54,17 +69,23 @@ export interface ToonSpec {
   zoom?: number;
   /** 배경 좌우 뒤집기 — 같은 장소가 이어질 때 반대쪽에서 본 느낌 */
   flip?: boolean;
+  /** 화면 크기: epic = 사람은 작고 장소가 거대하게, close = 얼굴 가까이 */
+  shot?: ToonShot;
+  crowd?: ToonCrowd;
+  fx?: ToonFx;
+  /** 1960년 이전 이야기(군중 옷·비행기) */
+  old?: boolean;
 }
 
 export const isIndoor = (p: ToonPlace) => (TOON_INDOOR as readonly string[]).includes(p);
 export const isSea = (p: ToonPlace) => p === "sea-day" || p === "sea-night";
 
 /** 화면 위에 떠 있는 소품(바닥에 놓이지 않음) */
-export const OVERLAY_PROPS: readonly ToonPropKind[] = ["magnifier", "question", "document", "clock", "medal"];
-const OUTDOOR_ONLY: readonly ToonPropKind[] = ["train", "truck", "car", "ship", "boat", "plane", "house", "tree", "rock", "tent", "campfire", "lighthouse", "signal", "footprints", "sandbags"];
+export const OVERLAY_PROPS: readonly ToonPropKind[] = ["magnifier", "question", "document", "clock", "medal", "gears", "object"];
+const OUTDOOR_ONLY: readonly ToonPropKind[] = ["train", "truck", "car", "ship", "boat", "plane", "house", "tree", "rock", "tent", "campfire", "lighthouse", "signal", "footprints", "sandbags", "statue", "fountain"];
 /** 인물 옆에 놓여야 보이는 작은 소품 */
 const SIDE_PROPS: readonly ToonPropKind[] = ["medkit", "rope", "stretcher", "sandbags", "crate", "moneybags", "safe", "campfire"];
-const INDOOR_ONLY: readonly ToonPropKind[] = ["table", "desk", "safe", "bed"];
+const INDOOR_ONLY: readonly ToonPropKind[] = ["table", "desk", "safe", "bed", "pillar"];
 const SEA_ONLY: readonly ToonPropKind[] = ["ship", "boat", "lighthouse"];
 
 /** LLM 이 채우는 모양(느슨하게 받고 sanitizeToon 이 다듬는다) */
@@ -83,7 +104,10 @@ export const ToonLlmSchema = z.object({
           face: z.enum(TOON_FACES).optional(),
         }),
       ),
-      props: z.array(z.object({ kind: z.enum(TOON_PROPS), x: z.number(), toX: z.number().optional() })).optional(),
+      props: z.array(z.object({ kind: z.enum(TOON_PROPS), x: z.number(), toX: z.number().optional(), object: z.string().optional() })).optional(),
+      crowd: z.enum(["none", ...TOON_CROWDS]).optional(),
+      fx: z.enum(["none", ...TOON_FX]).optional(),
+      shot: z.enum(TOON_SHOTS).optional(),
     }),
   ),
 });
@@ -134,7 +158,9 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
     if (props.some((q) => q.kind === p.kind)) continue;
     const x = clampN(p.x, -0.6, 1.6);
     const toX = p.toX === undefined ? undefined : clampN(p.toX, -0.8, 1.8);
-    props.push({ kind: p.kind, x, toX: toX !== undefined && Math.abs(toX - x) > 0.05 ? toX : undefined });
+    const icon = TOON_OBJECTS.find((o) => o === p.object?.trim().toLowerCase().replace(/[\s_]+/g, "-"));
+    if (p.kind === "object" && !icon) continue;
+    props.push({ kind: p.kind, icon: p.kind === "object" ? icon : undefined, x, toX: toX !== undefined && Math.abs(toX - x) > 0.05 ? toX : undefined });
   }
   // 바닥에 놓인 작은 소품이 인물 뒤에 숨지 않게 옆으로 비킨다
   const near = (x: number) => Math.min(1, ...actors.flatMap((a) => (a.toX === undefined ? [a.x] : [a.toX])).map((ax) => Math.abs(ax - x)));
@@ -150,27 +176,93 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
     p.x = [0.76, 0.24, 0.5].reduce((best, x) => (gap(x) > gap(best) + 0.02 ? x : best));
     p.toX = undefined;
   }
-  return { place, cam: shot.cam, actors, props };
+  // 기둥 파기: 사람은 왼쪽, 기둥은 오른쪽
+  const pillar = props.find((p) => p.kind === "pillar");
+  if (pillar && actors.length) {
+    actors.length = 1;
+    actors[0].x = 0.33;
+    actors[0].toX = undefined;
+    pillar.x = 0.66;
+  }
+  const crowd = shot.crowd && shot.crowd !== "none" ? shot.crowd : undefined;
+  const fx = shot.fx && shot.fx !== "none" ? shot.fx : undefined;
+  // 폭발은 빈 곳에서만(사람이 다치는 그림 금지)
+  if (fx === "explosion") return { place, actors: [], props: [], fx };
+  const sky = fx === "rain" || fx === "storm" || fx === "searchlight" || fx === "leaves";
+  // 연설하는 사람이 맨 앞(무대 위 인물)
+  actors.sort((p, q) => Number(q.pose === "speech") - Number(p.pose === "speech"));
+  // 동상 앞을 가리지 않게 옆으로
+  if (props.some((p) => p.kind === "statue")) actors.forEach((a, i) => { if (a.toX === undefined) a.x = i ? 0.8 : 0.24; });
+  return { place, cam: shot.cam, actors, props, crowd: fx === "fire" && crowd !== "panic" ? undefined : crowd, fx: sky && indoor ? undefined : fx };
 }
 
 /** 대본 어디에도 눈·겨울 이야기가 없으면 눈산을 쓰지 않는다(오키나와 전투가 눈밭으로 나온 일, 12/27) */
 const SNOW_RE = /눈\s?(보라|사태|덮|밭|길|속|더미|이 내|이 쌓|이 오)|설산|설원|폭설|겨울|한파|빙하|빙벽|얼음|영하|동상|얼어|히말라야|에베레스트|알프스|안나푸르나|K2|남극|북극|시베리아|스키|등반/;
 export const hasSnow = (text: string) => SNOW_RE.test(text);
 
+const GRAND: readonly ToonPlace[] = ["hall", "hall-night", "court", "palace", "archive", "prison", "factory", "hospital", "office", "cave", "plaza-day", "plaza-night", "camp-night", "border-night", "ruins-day", "battlefield", "snow-mountain", "desert-day", "mountain-day", "field-day", "forest-night"];
+const AERIAL: readonly ToonPlace[] = ["aerial-day", "aerial-night"];
+const WIDE_ONLY: readonly ToonFx[] = ["explosion", "fire", "searchlight"];
+
 /**
- * 같은 장소가 이어질 때 화면이 다 똑같아 보이지 않게: 넓게 → 가까이 → 중간으로 화면 크기를 돌리고,
- * 세 컷마다 배경을 뒤집어 반대쪽에서 본 느낌을 준다(결정적).
+ * 연출: 컷마다 화면 크기와 카메라를 정한다(결정적).
+ * - 새 장소 첫 컷은 장소 전체를 거대하게(물러나며 드러내기 / 안으로 밀고 들어가기 / 위에서 아래로)
+ * - 이어지는 컷은 중간 → 얼굴 가까이 → 넓게 → 안으로 … 를 돌려 이웃 컷의 크기가 늘 다르게
+ * - 군중·큰 사건 컷은 언제나 넓게
  */
-export function varyShots(specs: Array<ToonSpec | undefined>): void {
+export function directShots(specs: Array<ToonSpec | undefined>): void {
   let run = 0;
+  let opens = 0;
+  let n = 0;
+  const seen = new Set<ToonPlace>();
   let prev: ToonSpec | undefined;
   for (const s of specs) {
     if (!s) continue;
+    n++;
+    // 거대한 컷은 '처음 보는 장소'에서만, 바로 앞이 거대한 컷이면 쉬어 간다(다 크면 아무것도 안 커 보인다)
+    const fresh = !seen.has(s.place) && prev?.shot !== "epic";
+    seen.add(s.place);
     run = prev && prev.place === s.place ? run + 1 : 0;
+    const a = s.actors[0];
+    const grand = GRAND.includes(s.place);
     const overlay = (s.props ?? []).some((p) => OVERLAY_PROPS.includes(p.kind));
-    const solo = s.actors.length === 1 && s.actors[0].toX === undefined;
-    s.zoom = run % 3 === 1 && solo && !overlay ? 1.36 : run % 3 === 2 && !overlay ? 1.14 : 1;
-    if (Math.floor(run / 3) % 2 === 1) s.flip = true;
+    const travels = s.actors.some((q) => q.toX !== undefined) || (s.props ?? []).some((p) => p.toX !== undefined);
+    const big = !!s.crowd || (!!s.fx && WIDE_ONLY.includes(s.fx)) || (s.props ?? []).some((p) => p.kind === "statue" || p.kind === "fountain");
+    const soft: ToonCamName = run % 2 ? "left" : "right";
+    if (AERIAL.includes(s.place)) {
+      // 하늘에서 본 도시에는 사람을 세우지 않는다
+      s.actors = [];
+      s.shot = "epic";
+      s.cam = soft;
+    } else if (s.crowd === "audience" && a?.pose === "speech") {
+      s.shot = "epic";
+      s.cam = "dolly";
+    } else if (!s.actors.length) {
+      s.shot = "epic";
+      s.cam = s.fx === "explosion" ? "push" : "dolly";
+    } else if (fresh && grand && a.pose !== "work") {
+      const k = opens++ % 3;
+      const plaza = s.place === "plaza-day" || s.place === "plaza-night";
+      s.cam = plaza && k !== 1 ? "tilt" : k === 1 ? "dolly" : "reveal";
+      s.shot = s.cam === "tilt" ? "wide" : "epic";
+    } else if (big) {
+      s.shot = "wide";
+      s.cam = prev?.cam === "dolly" ? "reveal" : "dolly";
+    } else if (a.pose === "work") {
+      s.shot = "medium";
+      s.cam = "push";
+    } else {
+      const solo = s.actors.length === 1 && !travels;
+      const order: ToonShot[] = solo && !overlay ? ["medium", "close", "wide"] : ["medium", "wide"];
+      let shot = order[n % order.length];
+      if (solo && !overlay && (a.pose === "shock" || a.pose === "mourn")) shot = "close";
+      if (shot === prev?.shot) shot = order[(order.indexOf(shot) + 1) % order.length];
+      s.shot = shot;
+      s.cam = shot === "wide" ? (grand ? (run % 2 ? "reveal" : "dolly") : "push") : shot === "close" ? "push" : soft;
+    }
+    // 떠 있는 물건은 얼굴 가까이 잡으면 얼굴을 덮는다
+    if (overlay && s.shot === "close") s.shot = "medium";
     prev = s;
   }
 }
+type ToonCamName = (typeof TOON_CAMS)[number];

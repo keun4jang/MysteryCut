@@ -1,5 +1,5 @@
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, hasSnow, varyShots, OVERLAY_PROPS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -8,7 +8,7 @@ import type { NarratedSegment, StoryIdea } from "../types.js";
  * 무료 Gemini 가 문장마다 "어디서·누가·무엇을 하는지"를 정해진 목록에서 고르고(ToonSpec),
  * 렌더는 그 설계도를 코드로 그린다(src/remotion/Toon.tsx) — 그림 AI·그림 파일·Claude 를 쓰지 않는다.
  *
- * 실제 자료(bgReal)는 최대 3컷만 남긴다(기록 사진이 신뢰를 주지만, 많으면 만화가 아니게 된다).
+ * 실제 자료(bgReal)는 최대 2컷만 남긴다(기록 사진이 신뢰를 주지만, 많으면 만화가 아니게 된다).
  * 사진이 어느 문장에 붙는지는 앞 단계(realMedia.placeRealMedia)가 내용에 맞춰 이미 정했다.
  * 실패하면 예외를 던진다 — 부르는 쪽이 잡아서 사진 방식으로 계속 간다.
  */
@@ -20,23 +20,31 @@ const SYSTEM = [
   "  forest-night: dark woods. snow-mountain: snow-covered mountains, ONLY when the story itself is about snow, ice or winter. sea-day / sea-night: shore with the sea behind. desert-day: sand dunes.",
   "  mountain-day: rocky mountains without snow. cliff-day: foot of a tall steep rock cliff. battlefield: war front with smoke, sandbags and bare trees — use it for war and combat lines.",
   "  Match climate and region: a tropical island, summer or desert story never has snow.",
-  "  room: home interior at night. court: courtroom. office: office, police station, newsroom, laboratory, archive. hospital: hospital or clinic. prison: cell.",
+  "  plaza-day / plaza-night: old European city square with a cathedral (use for any old city or town in Europe or the Americas before 1960). aerial-day / aerial-night: a whole city seen from the sky, no people — for a line about the time, the city, the country, war in the air, or news spreading. camp-night: prison camp with fences and watchtowers. border-night: mountain border with a gate and fence. ruins-day: ancient temple columns and a pyramid.",
+  "  room: small home interior at night. court: grand courtroom. office: office, police station, newsroom, laboratory. hospital: long hospital ward. prison: huge cell block. hall: giant beer hall, assembly hall or theatre with lights on. hall-night: the same hall empty and dark at night. palace: royal or government marble hall. archive: towering library or records room. factory: machines and furnaces. cave: cave, tunnel, tomb or mine.",
   `role: ${TOON_ROLES.join(", ")}`,
   "  shadow = a dark faceless silhouette. Use shadow for any unknown person, any suspect, anyone not proven guilty by a court, and any person whose identity is the mystery.",
   "  thief = masked burglar; ONLY for robbers/thieves the narration itself states as the established perpetrators of a theft or robbery.",
   "  man / woman / elder / child / farmer / worker / sailor / pilot / soldier / doctor (also scientist) / police / detective (also investigator, reporter, researcher) / judge.",
-  `pose: ${TOON_POSES.join(", ")}  (walk, run, sneak need toX different from x; carry = carrying a sack; read = holding a paper; talk = explaining with a hand; think = hand on chin; rescue = carrying another person on the back to safety, use it for saving, carrying or evacuating people)`,
+  `pose: ${TOON_POSES.join(", ")}  (walk, run, sneak need toX different from x; carry = carrying a sack; read = holding a paper; talk = explaining with a hand; think = hand on chin; rescue = carrying another person on the back to safety, use it for saving, carrying or evacuating people; work = kneeling and working with hammer and chisel: building, digging, repairing, secretly making something; sit = on a chair, for prisoners, questioning or waiting; crouch = hiding; mourn = head bowed for a death; speech = giving a speech)`,
   `face: ${TOON_FACES.join(", ")}`,
   `props: ${TOON_PROPS.join(", ")}`,
   "  magnifier, question, document, clock, medal float over the picture (at most one of them per shot, and only when the line really mentions such a thing). medal = an award or honour. medkit = first-aid bag, for bandages, medicine or treatment. stretcher = for carrying the wounded. rope = coil of rope. sandbags = war front. question = a big question mark for unanswered questions. document = a paper record/letter/report. clock = time passing or a time/date.",
+  "  gears = a turning clockwork mechanism, for a timer, machine or device. podium = speaker's stand. pillar = a big wooden pillar with a hole carved in it, only when the line is about carving or hiding something in a pillar or wall. statue = a giant monument, for being remembered or honoured. fountain = city square.",
+  `  object = a big picture of the ONE concrete thing the line is about. Set kind "object" and its name in "object", from: ${TOON_OBJECTS.join(", ")}. Use it in about a quarter of the shots, and only when the line mentions that very thing.`,
   "  train, truck, car, plane, ship, boat can move with toX. ship, boat, lighthouse only at sea-day/sea-night. table, desk, safe, bed only indoors. footprints = tracks on the ground.",
+  "",
+  `crowd (optional): ${TOON_CROWDS.join(", ")} — dozens of background people. audience = people watching a speech or hearing (give the speaker pose speech), onlookers = people looking on, panic = people running away, cheer = celebrating, march = soldiers marching.`,
+  `fx (optional): ${TOON_FX.join(", ")} — explosion = a huge blast in an empty place (no actors needed), fire, rain, storm (lightning), fog, searchlight, spotlight = one person alone in the light, sparks, confetti, leaves.`,
+  "",
+  "THINK BIG. This must feel like a film, not a person standing in a room. For every scene choose the grandest place that still fits the facts. Use a crowd whenever the line involves the public, soldiers, an event or society. When the line tells of an explosion, fire, storm or battle, SHOW it with fx. At least a third of the shots need a crowd or an fx. Never leave someone simply standing if the line has an action: use work, sit, crouch, sneak, run, point, speech, mourn.",
   "",
   "Positions: x and toX are horizontal positions, 0 = left edge, 1 = right edge. A character entering starts at -0.2 or 1.2. A vehicle leaving ends at 1.6 or -0.6. Keep standing characters between 0.15 and 0.85 and at least 0.3 apart.",
   "cam: right, left or push (slow move toward the subject; use push for the key moment of a line). Vary it between shots.",
   "",
   "Rules:",
   "- One shot per narration line, same i as the line. Do not skip any line.",
-  "- 1 to 3 actors per shot, 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
+  "- 0 to 3 actors per shot (0 only for aerial places or an explosion), 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
   "- When a line involves two sides (robbers and staff, police and suspect, doctor and patient, a speaker and a listener), draw both. About half of the shots should have 2 or 3 actors.",
   "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
   "- When many lines in a row happen in the same place, do not repeat one person just standing: change who is there, the pose, and the object that the line mentions.",
@@ -44,7 +52,7 @@ const SYSTEM = [
   "- carry shows a heavy sack on the back: only for loot, mail, luggage or supplies in the line. For a person being carried use rescue.",
   "- document only for a paper, letter, record or report in the line. Never use it for other objects.",
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
-  "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, forest-night, sea-night, room) until the narration moves to another day.",
+  "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, plaza-night, aerial-night, hall-night, camp-night, border-night, forest-night, sea-night, room) until the narration moves to another day.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
@@ -68,7 +76,7 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     if (i < 0 || i >= segments.length || byIndex.has(i)) continue;
     if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
     const spec = sanitizeToon(shot);
-    if (!spec.actors.length && !(spec.props ?? []).length) continue;
+    if (!spec.actors.length && !(spec.props ?? []).length && !spec.fx && !spec.place.startsWith("aerial")) continue;
     byIndex.set(i, spec);
   }
   // 절반도 못 채웠으면 설계가 실패한 것 — 사진으로 돌아가게 한다
@@ -80,7 +88,6 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
   let realKept = 0;
   let lastReal = -9;
   let prev: ToonSpec | undefined;
-  const cams = ["right", "left", "push"] as const;
   segments.forEach((seg, i) => {
     let spec = byIndex.get(i);
     if (!spec && prev) {
@@ -88,12 +95,11 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
       spec = { place: prev.place, actors: [{ role: "detective", x: 0.3, pose: "think", face: "neutral" }], props: [{ kind: "question", x: 0.7 }] };
     }
     if (!spec) return;
-    // 카메라는 이웃 컷과 다르게
-    if (!spec.cam || spec.cam === prev?.cam) spec.cam = cams[(cams.indexOf(prev?.cam ?? "push") + 1) % 3];
     prev = spec;
-    // 실제 자료(기록 사진)는 만화 사이에 끼우는 정도로만: 첫 두 컷은 늘 만화, 최대 3컷, 서로 3컷 이상 떨어지게
+    // 실제 자료(기록 사진)는 만화 사이에 끼우는 정도로만: 첫 두 컷은 늘 만화, 최대 2컷, 서로 4컷 이상 떨어지게
     if (seg.bgReal) {
-      if (i >= 2 && realKept < 3 && i - lastReal >= 3 && (voteStart === undefined || i < voteStart)) {
+      // 가장 극적인 문장(군중·폭발·불)은 사진에 내주지 않고 만화로 크게 보여 준다
+      if (i >= 2 && realKept < 2 && i - lastReal >= 4 && !spec.fx && !spec.crowd && (voteStart === undefined || i < voteStart)) {
         realKept++;
         lastReal = i;
         return;
@@ -105,17 +111,23 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     seg.toon = spec;
     applied++;
   });
-  varyShots(segments.map((s) => s.toon));
-  // 이야기에서 가장 많이 나온 시대가 1960년 이전이면 옛날 옷(1939년 목수가 안전모·형광 조끼를 입고 나온 일, 1/1)
+  // 이야기에서 가장 이른 시대가 1960년 이전이면 옛날 옷·옛 도시(1939년 목수가 안전모를 쓰고 현대 빌딩 앞에 선 일, 1/1)
   const years = [...`${idea.title} ${idea.hook ?? ""} ${segments.map((s) => s.text).join(" ")}`.matchAll(/(\d{3,4})년(?!\s*(?:동안|간|만|전|뒤|후|넘게|째|이나))/g)].map((m) => Number(m[1])).filter((y) => y > 500 && y < 2100);
-  if (years.length && Math.min(...years) < 1960) for (const s of segments) for (const a of s.toon?.actors ?? []) a.old = true;
+  if (years.length && Math.min(...years) < 1960)
+    for (const s of segments) {
+      if (!s.toon) continue;
+      s.toon.old = true;
+      if (s.toon.place === "city-day") s.toon.place = "plaza-day";
+      if (s.toon.place === "street-night") s.toon.place = "plaza-night";
+      for (const a of s.toon.actors) a.old = true;
+    }
+  directShots(segments.map((s) => s.toon));
   // 투표 카드 구간: 가까이 잡지 않고 인물을 조금 작게 그려 카드가 머리를 덮지 않게
   if (voteStart !== undefined) {
     for (const s of segments.slice(voteStart)) {
       if (!s.toon) continue;
-      s.toon.zoom = 1;
-      s.toon.cam = s.toon.cam === "push" ? "right" : s.toon.cam;
-      for (const a of s.toon.actors) a.scale = 0.84;
+      s.toon.shot = "wide";
+      s.toon.cam = "push";
     }
   }
   const places = [...new Set([...byIndex.values()].map((s) => s.place))].join(", ");
