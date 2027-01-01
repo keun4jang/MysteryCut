@@ -135,6 +135,11 @@ async function main() {
     // 버린 이유를 같이 넘긴다 — 이유를 모르면 같은 종류(정치·성범죄 사건)를 계속 고른다(10/17 드라이런 6연속 탈락)
     (avoid.rejected ??= []).push(`${probe.title} (${probe.caseKey}) — 버린 이유: ${rejectReason || "기타"}`);
     avoid.titles.push(probe.title);
+    // 한 지역만 고집하면 바닥난다(1/1 시험: '한국'으로 두 번 연속 10회 모두 탈락) — 4번 버리면 지역을 푼다
+    if (tries === 3) {
+      planOpts.regionAngle = `지역: 자유 — ${pack.regionAngle.includes("'한국'") ? "한국이 아닌 나라" : "어느 나라든"}의 잘 기록된 실제 사건. 아직 다루지 않은 것이 우선.`;
+      console.log("   🌍 4번 연속 탈락 — 지역 제한을 풀고 다시 고름");
+    }
     if (tries === 9) break; // 11/7: 상한을 10회로 올리고 여기는 5에 남겨 둬 실제로는 6회에서 멈췄다(11/7 쇼츠 실패)
     probe = await proposeCase(args.seed, avoid, planOpts);
   }

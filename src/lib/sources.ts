@@ -158,12 +158,16 @@ async function searchTitles(
   lang: string,
   query: string,
   limit = 2,
+  offset = 0,
 ): Promise<string[]> {
   const json = (await api(project, lang, {
     action: "query",
     list: "search",
     srsearch: query,
     srlimit: String(limit),
+    sroffset: String(offset),
+    // 분류 검색은 관련도 순서가 뜻이 없으니 매번 다른 문서가 나오게 섞는다
+    ...(query.startsWith("incategory:") ? { srsort: "random" } : {}),
   })) as { query?: { search?: Array<{ title: string }> } };
   return (json.query?.search ?? []).map((s) => s.title);
 }
@@ -463,15 +467,22 @@ async function collectSources(terms: string[]): Promise<SourceDoc[]> {
 const DISCOVERY_QUERIES: Array<{ lang: "ko" | "en"; q: string }> = [
   { lang: "ko", q: "미제 사건" },
   { lang: "ko", q: "실종 사건" },
-  { lang: "ko", q: "판결 논란" },
   { lang: "ko", q: "괴담" },
   { lang: "ko", q: "의문사" },
-  { lang: "ko", q: "재심 무죄" },
   { lang: "en", q: "unsolved murder" },
   { lang: "en", q: "unexplained disappearance" },
-  { lang: "en", q: "wrongful conviction" },
-  { lang: "en", q: "cold case" },
   { lang: "en", q: "unsolved mystery" },
+  // 1/1: 늘 같은 상위 8건만 봐서 293편 만에 바닥나 세 번 연속 소재를 못 골랐다 — 위키백과 '분류'에서 무작위로 뽑는 갈래를 추가하고,
+  //      채널 기준상 못 쓰는 누명·재심 검색어는 뺐다
+  { lang: "en", q: 'incategory:"Ghost ships"' },
+  { lang: "en", q: 'incategory:"Missing ships"' },
+  { lang: "en", q: 'incategory:"Missing aircraft"' },
+  { lang: "en", q: 'incategory:"Lost explorers"' },
+  { lang: "en", q: 'incategory:"Unidentified decedents"' },
+  { lang: "en", q: 'incategory:"Unexplained disappearances"' },
+  { lang: "en", q: 'incategory:"Mass psychogenic illness"' },
+  { lang: "en", q: 'incategory:"Hoaxes in science"' },
+  { lang: "en", q: 'incategory:"Impostors"' },
 ];
 
 /** 감동 실화(선과 악) 편용 — 의인·구조·내부고발처럼 문서로 남은 미담을 찾는 검색어 */
@@ -619,9 +630,13 @@ export async function discoverCandidateTitles(
   const titles = new Set<string>();
   for (const { lang, q } of picks) {
     try {
-      const found = await searchTitles("wikipedia", lang, q, 8);
+      // 늘 첫 8건만 보면 이미 다룬 유명 사건만 나온다 — 첫 24건 안에서(더 뒤는 엉뚱한 문서가 섞임). 테마 검색은 관련도가 먼저라 처음부터
+      const offset = themeQueries?.length || q.startsWith("incategory:") ? 0 : Math.floor(Math.random() * 3) * 8;
+      let found = await searchTitles("wikipedia", lang, q, 8, offset);
+      if (!found.length && offset) found = await searchTitles("wikipedia", lang, q, 8);
       for (const t of found) {
-        if (!looksLikeIndexPage(t)) titles.add(t);
+        // 골라도 바로 버려질 소재(성범죄·아동 피해)는 목록에 올리지 않는다
+        if (!looksLikeIndexPage(t) && !isSexCrimeCase(t)) titles.add(t);
       }
     } catch (e) {
       console.warn(`  ⚠️ 소재 후보 검색 실패(${lang}/${q}): ${e instanceof Error ? e.message : e}`);
