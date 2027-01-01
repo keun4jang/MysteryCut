@@ -8,6 +8,7 @@
  * ③ 이력 병합(같은 날 쇼츠·롱폼 공존), 제목 검사, 챕터 타임스탬프, 설명란 해시태그 3개, 워크플로 동시성 그룹·크론
  * 실패가 하나라도 있으면 종료 코드 1.
  */
+import { cardIssues } from "../src/assistants/cardNews.js";
 import fs from "node:fs";
 import { isSameCase, isDuplicate, isLongformPost, type HistoryPost } from "../src/assistants/history.js";
 import { isNonCaseTitle, isSexCrimeCase, yearsMissingFromSource } from "../src/lib/sources.js";
@@ -327,6 +328,15 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("만화: 폭발 뒤의 홀은 어둡다", v[4].place === "hall-night");
   check("만화: 하늘에서 본 도시에 사람·군중 없음", !v[5].crowd && v[5].actors.length === 0);
   check("만화: 떠 있는 그림은 연속으로 안 나온다", v[6].props!.length + v[7].props!.length === 1);
+}
+
+{
+  const base = { cover: { line1: "비행기를 납치한", line2: "그날 밤의 {특공대}" }, cards: Array(6).fill("특공대는 밤을 타 공항으로 {몰래 날아갔어요}. 아무도 몰랐죠."), vote: { question: "어느 쪽이세요?", option1: "구출", option2: "협상" }, post: "밤에 벌어진 일이에요. 번호로 남겨 주세요." };
+  const script = "인질 3명이 목숨을 잃었죠.";
+  const all = { ...base, cards: [...base.cards.slice(0, 5), "총격전이 끝나고 인질은 {전원 안전하게} 구조되었어요."] };
+  check("카드뉴스: 숨진 사람이 있는데 '전원 구조'를 잡는다", cardIssues(all, script).some((x) => x.includes("전원")) && !cardIssues(base, script).length);
+  check("카드뉴스: 숨진 사람이 없으면 '전원 구조' 통과", !cardIssues(all, "모두 돌아왔어요.").length);
+  check("카드뉴스: 표지 '정체'·광고 말투를 잡는다", cardIssues({ ...base, cover: { line1: "납치범의", line2: "{정체}" }, post: "전말을 확인해보세요" }, script).length === 2);
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

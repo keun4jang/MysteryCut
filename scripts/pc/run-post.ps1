@@ -136,6 +136,13 @@ try {
     $msg = if ($Kind -eq 'reel') { 'chore: 게시 이력·썸네일·API 버전 정보 업데이트 [skip ci]' } else { 'chore: 롱폼 게시 이력 업데이트 [skip ci]' }
     npx tsx scripts/commitPostHistory.mts $branch $msg 2>&1 | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
   }
+  # 올린 쇼츠로 카드뉴스를 만들어 내일 저녁 유튜브 '게시물'로 예약(1/2 사장님 지시). 실패해도 쇼츠 결과에는 영향이 없다. 끄려면 환경변수 CARD_NEWS=0
+  if ($Kind -eq 'reel' -and -not $DryRun -and $code -eq 0 -and $env:CARD_NEWS -ne '0') {
+    Say '카드뉴스 만들기·예약 시작'
+    cmd /c "npx tsx scripts/cardAuto.mts ""$log"" 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    $cardResult = if ($LASTEXITCODE -eq 0) { '성공' } else { '실패' }
+    Add-Content -Path $status -Encoding UTF8 -Value ("{0} cards {1} ({2})" -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $cardResult, (Split-Path $log -Leaf))
+  }
   if ($code -eq 0) { Finish '성공' 0 } else { Finish "실패 - 종료 코드 $code (로그 확인)" $code }
 }
 finally { $mutex.ReleaseMutex() }

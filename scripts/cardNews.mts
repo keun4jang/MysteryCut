@@ -42,9 +42,9 @@ else {
   const segs = texts.map((text) => ({ text })) as Parameters<typeof attachToon>[0];
   await attachToon(segs, { title: src.title, hook: src.lines[0] } as Parameters<typeof attachToon>[1]);
   const total = texts.length;
-  // 표지 그림을 못 받았으면 본문에서 가장 움직임이 큰 장면을 쓴다(빈 표지 방지)
+  // 표지 그림을 못 받았거나 사람도 사건도 없는 풍경이면 본문에서 가장 움직임이 큰 장면을 쓴다(빈 표지 방지)
   const busy = (s: (typeof segs)[number]) => (s.toon?.fx ? 3 : 0) + (s.toon?.actors.some((a) => a.pose === "rescue" || a.pose === "run") ? 2 : 0) + (s.toon?.crowd ? 1 : 0);
-  if (!segs[0].toon) segs[0].toon = structuredClone([...segs.slice(1)].sort((a, b) => busy(b) - busy(a))[0].toon);
+  if (!segs[0].toon || (!segs[0].toon.actors.length && !segs[0].toon.fx)) segs[0].toon = structuredClone([...segs.slice(1)].sort((a, b) => busy(b) - busy(a))[0].toon);
   if (!segs[0].toon) throw new Error("표지 그림이 없음");
   cards = texts.map((_, i): CardProps => {
     const spec = segs[i].toon ?? null;

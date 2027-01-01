@@ -140,7 +140,7 @@ function Refresh-All {
   $lblNext.Text = if ($next) { $next -join "`r`n" } else { '예정된 게시 없음' }
   $lines = @(); if (Test-Path $statusFile) { $lines = @(Get-Content $statusFile -Encoding UTF8 -Tail 15) }
   [array]::Reverse($lines)
-  $box.Text = ($lines | ForEach-Object { $_ -replace ' \(\S+\.(log|md)\)$', '' -replace ' reel ', ' 쇼츠 ' -replace ' longform(-\w+)? ', ' 롱폼 ' -replace ' maint ', ' 정기점검 ' -replace ' weekly-check ', ' 점검요약 ' }) -join "`r`n"
+  $box.Text = ($lines | ForEach-Object { $_ -replace ' \(\S+\.(log|md)\)$', '' -replace ' reel ', ' 쇼츠 ' -replace ' longform(-\w+)? ', ' 롱폼 ' -replace ' maint ', ' 정기점검 ' -replace ' cards ', ' 카드뉴스 ' -replace ' weekly-check ', ' 점검요약 ' }) -join "`r`n"
 }
 
 $timer = New-Object System.Windows.Forms.Timer

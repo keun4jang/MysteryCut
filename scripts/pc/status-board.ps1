@@ -31,7 +31,7 @@ $off = -not $reelOn -and -not $longOn
 if ($reelOn -and (-not $reelOk -or ($now - $reelOk).TotalDays -gt 3.5)) { $problems += "쇼츠가 3일 넘게 올라가지 않았습니다(마지막 성공: $(if ($reelOk) { $reelOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
 if ($longOn -and (-not $longOk -or ($now - $longOk).TotalDays -gt 5.5)) { $problems += "롱폼이 5일 넘게 올라가지 않았습니다(마지막 성공: $(if ($longOk) { $longOk.ToString('M월 d일 HH:mm') } else { '기록 없음' }))." }
 # 가장 최근 게시·점검 실행이 실패였으면 알린다(주간 요약은 클로드가 없으면 실패하는 게 정상이라 뺀다)
-foreach ($kind in 'reel', 'longform', 'maint') {
+foreach ($kind in 'reel', 'longform', 'maint', 'cards') {
   $last = $lines | Where-Object { $_ -match "^\d{4}-\d\d-\d\d \d\d:\d\d $kind " } | Select-Object -Last 1
   if ($last -and $last -match '실패') { $problems += "가장 최근 실행이 실패했습니다: $last" }
 }
