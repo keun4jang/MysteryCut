@@ -60,8 +60,15 @@ const task = await createTaskSpace(P.space);
 const page = task.page("p1");
 await page.cdp("Emulation.setDeviceMetricsOverride", { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
 const current = async () => {
-  await page.goto(SWITCH);
-  await page.waitForSelector("ytd-account-item-renderer", { timeout: 30000 });
+  // 목록이 가끔 안 뜬다(1/2 시험에서 1번) — 다시 열어 본다. 쓰다 만 글의 '나가시겠습니까' 창도 닫는다
+  for (let i = 1; ; i++) {
+    try {
+      await page.acceptDialog().catch(() => {});
+      await page.goto(SWITCH);
+      await page.waitForSelector("ytd-account-item-renderer", { timeout: 20000 });
+      break;
+    } catch (e) { console.log("채널 목록 다시 열기", i, String(e).slice(0, 120)); if (i >= 4) throw e; await w(5000); }
+  }
   return page.evaluate(() => [...document.querySelectorAll("ytd-account-item-renderer")].filter((e) => e.data?.isSelected).map((e) => e.innerText.match(/@\\S+/)?.[0])[0] ?? null);
 };
 const switchTo = async (handle) => {
@@ -153,8 +160,17 @@ try {
   }
 } catch (e) { failed = e; }
 // 무슨 일이 있어도 원래 채널로 되돌린다
-try { if (before && before !== P.HANDLE) { await switchTo(before); console.log("채널 되돌림:", before); } }
-catch (e) { console.log("⚠ 원래 채널로 되돌리지 못함:", before, String(e).slice(0, 200)); }
+if (before && before !== P.HANDLE) {
+  for (let i = 1; i <= 3; i++) {
+    try { await switchTo(before); console.log("채널 되돌림:", before); break; }
+    catch (e) {
+      console.log("⚠ 원래 채널로 되돌리지 못함:", before, i, String(e).slice(0, 200));
+      // 다른 프로젝트가 엉뚱한 채널에 올릴 수 있으므로 실패로 알린다
+      if (i === 3) failed ??= new Error("카드뉴스 처리는 끝났지만 브라우저 채널을 " + before + " 로 되돌리지 못함 — 직접 바꿔야 함");
+      await w(5000);
+    }
+  }
+}
 await task.finish({ keep: [] });
 if (failed) throw failed;
 console.log("CARD_OK");
