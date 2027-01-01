@@ -20,8 +20,8 @@ const SYSTEM = [
   "  forest-night: dark woods. snow-mountain: snow-covered mountains, ONLY when the story itself is about snow, ice or winter. sea-day / sea-night: shore with the sea behind. desert-day: sand dunes.",
   "  mountain-day: rocky mountains without snow. cliff-day: foot of a tall steep rock cliff. battlefield: war front with smoke, sandbags and bare trees — use it for war and combat lines.",
   "  Match climate and region: a tropical island, summer or desert story never has snow.",
-  "  plaza-day / plaza-night: old European city square with a cathedral (use for any old city or town in Europe or the Americas before 1960). aerial-day / aerial-night: a whole city seen from the sky, no people — for a line about the time, the city, the country, war in the air, or news spreading. camp-night: prison camp with fences and watchtowers. border-night: mountain border with a gate and fence. ruins-day: ancient temple columns and a pyramid.",
-  "  room: small home interior at night. court: grand courtroom. office: office, police station, newsroom, laboratory. hospital: long hospital ward. prison: huge cell block. hall: giant beer hall, assembly hall or theatre with lights on. hall-night: the same hall empty and dark at night. palace: royal or government marble hall. archive: towering library or records room. factory: machines and furnaces. cave: cave, tunnel, tomb or mine.",
+  "  plaza-day / plaza-night: old European city square with a cathedral (use for any old city or town in Europe or the Americas before 1960). aerial-day / aerial-night: a whole city seen from the sky, no people — for a line about the time, the city, the country, war in the air, or news spreading. camp-night: prison camp with fences and watchtowers. border-night: mountain border with a gate and fence. ruins-day: ancient temple columns and a pyramid. airfield-day / airfield-night: runway with a parked aircraft and a control tower.",
+  "  room: small home interior at night. court: grand courtroom. office: office, police station, newsroom, laboratory. hospital: long hospital ward. prison: huge cell block. hall: giant beer hall, assembly hall or theatre with lights on. hall-night: the same hall empty and dark at night. palace: royal or government marble hall. archive: towering library or records room. factory: machines and furnaces. cave: cave, tunnel, tomb or mine. station: airport terminal or train station building. Never use hall for an airport or a station.",
   `role: ${TOON_ROLES.join(", ")}`,
   "  shadow = a dark faceless silhouette. Use shadow for any unknown person, any suspect, anyone not proven guilty by a court, and any person whose identity is the mystery.",
   "  thief = masked burglar; ONLY for robbers/thieves the narration itself states as the established perpetrators of a theft or robbery.",
@@ -44,6 +44,7 @@ const SYSTEM = [
   "",
   "Rules:",
   "- One shot per narration line, same i as the line. Do not skip any line.",
+  "- The FIRST line is the hook: give it the most spectacular shot of the whole video (a whole city, a huge crowd, an explosion, a storm), never a person just standing.",
   "- 0 to 3 actors per shot (0 only for aerial places or an explosion), 0 to 3 props. Show what the line actually says: who is there, what they do, what object matters.",
   "- When a line involves two sides (robbers and staff, police and suspect, doctor and patient, a speaker and a listener), draw both. About half of the shots should have 2 or 3 actors.",
   "- Lines with the same scene number happen in one place: keep the same place, and keep the same characters unless the line says otherwise. Change something in every shot (pose, positions, a prop, the camera) so no two neighbouring shots look the same.",
@@ -54,6 +55,8 @@ const SYSTEM = [
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
   "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, plaza-night, aerial-night, hall-night, camp-night, border-night, forest-night, sea-night, room) until the narration moves to another day.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
+  "- A line about people who died: one person in mourn pose with a sad face and crowd onlookers, at the place where it happened. Never a question mark.",
+  "- Keep the place where the story is at that moment. Do not jump to mountains, sea or desert unless the line says so.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
   "- A closing line (thanks, like, follow): one friendly character in wave pose with happy face.",
@@ -75,6 +78,8 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     const i = Math.round(shot.i);
     if (i < 0 || i >= segments.length || byIndex.has(i)) continue;
     if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
+    // 물음표는 정말 묻는 문장에만
+    if (!/[?？]|까요|을까|일까/.test(segments[i].text)) shot.props = shot.props?.filter((p) => p.kind !== "question");
     const spec = sanitizeToon(shot);
     if (!spec.actors.length && !(spec.props ?? []).length && !spec.fx && !spec.place.startsWith("aerial")) continue;
     byIndex.set(i, spec);

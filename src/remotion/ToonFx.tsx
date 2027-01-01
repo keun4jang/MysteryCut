@@ -16,7 +16,7 @@ const HAIR = ["#3a2a22", "#5a3c26", "#2a2428", "#8a6a44", "#b9b4ac"];
 type View = "back" | "front" | "side";
 
 /** 배경 사람 한 명(간단한 그림). 발밑이 원점, 키 약 470 */
-const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: boolean; seated?: boolean; fog: string; ft: number }> = ({ k, view, act, f, old, seated, fog, ft }) => {
+const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: boolean; seated?: boolean; sad?: boolean; fog: string; ft: number }> = ({ k, view, act, f, old, seated, sad, fog, ft }) => {
   const r = (n: number) => rnd(k, n);
   const cloth = mix((old ? CLOTH_OLD : CLOTH_NEW)[Math.floor(r(1) * 7)], fog, ft);
   const skin = mix(SKIN[Math.floor(r(2) * 4)], fog, ft);
@@ -68,7 +68,7 @@ const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: b
           </g>
         ) : up ? [arm(-52, -128, -96, -190, -84 + wave * 0.5, -262, "a"), arm(52, -128, 96, -190, 88 + wave, -262, "b")] : view === "side" ? arm(0, -124, 14 - sn * 40, -60, 30 - sn * 70, -10, "c") : [arm(-54, -124, -74, -60, -56, 0, "a"), arm(54, -124, 74, -60, 56, 0, "b")]}
         <rect x={-15} y={-182} width={30} height={34} fill={tone(skin, -0.2)} />
-        <g transform={`translate(0,-226) rotate(${Math.sin(f / 19 + k * 2) * 4})`}>
+        <g transform={`translate(0,-226) rotate(${Math.sin(f / 19 + k * 2) * (sad ? 2 : 4) + (sad ? 9 : 0)})`}>
           {woman ? <path d="M-60,40 Q-78,-62 0,-66 Q78,-62 60,40 Z" fill={hair} {...ln(7)} /> : null}
           {view === "back" ? [-54, 54].map((x) => <ellipse key={x} cx={x} cy={8} rx={11} ry={15} fill={skin} {...ln(5)} />) : null}
           <circle r={55} fill={view === "back" ? hair : skin} {...ln(7)} />
@@ -83,7 +83,7 @@ const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: b
                   {run ? <circle cx={x + 2} cy={3} r={4} fill={INK} /> : null}
                 </g>
               ))}
-              {run ? <ellipse cx={14} cy={32} rx={9} ry={12} fill="#5a1f1f" stroke={INK} strokeWidth={3} /> : act === "cheer" ? <path d="M-2,24 Q14,46 30,24 Z" fill="#5a1f1f" stroke={INK} strokeWidth={3} /> : <path d="M4,30 q10,4 20,0" fill="none" {...ln(5)} />}
+              {run ? <ellipse cx={14} cy={32} rx={9} ry={12} fill="#5a1f1f" stroke={INK} strokeWidth={3} /> : act === "cheer" ? <path d="M-2,24 Q14,46 30,24 Z" fill="#5a1f1f" stroke={INK} strokeWidth={3} /> : <path d={sad ? "M4,34 q10,-9 20,0" : "M5,31 H23"} fill="none" {...ln(5)} />}
             </g>
           )}
           {hat === 1 ? <path d="M-84,-24 Q0,-46 84,-24 L56,-30 Q56,-90 0,-88 Q-56,-90 -56,-30 Z" fill={tone(uniform, -0.3)} {...ln(7)} /> : null}
@@ -100,7 +100,7 @@ const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: b
  * audience = 등을 보이고 앞을 보는 청중, onlookers = 이쪽을 보는 구경꾼, panic = 달아남, cheer = 환호, march = 행진
  * keep: 주인공 자리(가로 세계 좌표). 그 둘레는 비워 둔다.
  */
-export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { old: boolean; indoor: boolean; seated: boolean; keep?: number; z0?: number; z1?: number }): SetItem[] => {
+export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { old: boolean; indoor: boolean; seated: boolean; sad?: boolean; keep?: number; z0?: number; z1?: number }): SetItem[] => {
   const out: SetItem[] = [];
   const z0 = o.z0 ?? 0.55;
   const z1 = o.z1 ?? 2.6;
@@ -132,7 +132,7 @@ export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { 
         el: (
           <At key={`cr${row}-${c}`} wx={wx} z={z} cam={cam}>
             <g transform={`scale(${dir * (0.93 + rnd(k, 25) * 0.14)},${0.93 + rnd(k, 25) * 0.14})`}>
-              <Extra k={k} view={view} act={mode} f={f} old={o.old} seated={o.seated && mode === "audience"} fog={L.fog} ft={ft} />
+              <Extra k={k} view={view} act={mode} f={f} old={o.old} seated={o.seated && mode === "audience"} sad={o.sad} fog={L.fog} ft={ft} />
             </g>
           </At>
         ),
@@ -171,8 +171,9 @@ export const fxItems = (fx: ToonFx | undefined, f: number, total: number, cam: C
             {/* 검은 연기가 화면을 채운다 */}
             {Array.from({ length: 22 }, (_, i) => {
               const a = (i / 22) * Math.PI * 2 + rnd(i, 3);
-              const d = interpolate(q, [1, 24, 90], [60, 620 + rnd(i, 4) * 420, 950 + rnd(i, 4) * 700], clamp);
-              return <circle key={i} cx={Math.cos(a) * d} cy={Math.sin(a) * d * 0.85 - q * 4} r={Math.min(560, 190 + q * 7 + rnd(i, 5) * 150)} fill={["#2a2226", "#3a2d2e", "#54403a"][i % 3]} opacity={interpolate(q, [1, 8, 100], [0, 1, 0.94], clamp)} filter="url(#tn-b18)" />;
+              const far = Math.sqrt((i + 0.5) / 22);
+              const d = interpolate(q, [1, 24, 90], [60, 200 + far * 760, 120 + far * 1250], clamp);
+              return <circle key={i} cx={Math.cos(a) * d} cy={Math.sin(a) * d * 0.85 - q * 4} r={Math.min(620, 200 + q * 9 + rnd(i, 5) * 150)} fill={["#2a2226", "#3a2d2e", "#54403a"][i % 3]} opacity={interpolate(q, [1, 8, 100], [0, 1, 0.94], clamp)} filter="url(#tn-b18)" />;
             })}
             {/* 불덩이: 바깥 붉은색 → 안쪽 흰색, 불투명하게 겹친다 */}
             {[
@@ -184,11 +185,12 @@ export const fxItems = (fx: ToonFx | undefined, f: number, total: number, cam: C
               Array.from({ length: 13 - n * 2 }, (_, i) => {
                 const a = (i / (13 - n * 2)) * Math.PI * 2 + n * 0.5 + q * 0.012;
                 const d = (d0 as number) * grow * (0.72 + rnd(i + n * 20, 6) * 0.5);
-                const r = (r0 as number) * grow * die * (0.75 + rnd(i + n * 20, 7) * 0.5);
-                return <circle key={`${n}${i}`} cx={Math.cos(a) * d} cy={Math.sin(a) * d - q * 4} r={r} fill={col as string} stroke={n === 0 ? INK : "none"} strokeWidth={14} />;
+                // 바깥 불부터 연기에 먹힌다(동그라미가 따로 떨어져 풍선처럼 보이지 않게 크기는 유지)
+                const r = (r0 as number) * grow * (0.75 + rnd(i + n * 20, 7) * 0.5);
+                return <circle key={`${n}${i}`} cx={Math.cos(a) * d} cy={Math.sin(a) * d - q * 4} r={r} fill={col as string} stroke={n === 0 ? INK : "none"} strokeWidth={14} opacity={interpolate(q, [9 + n * 2, 20 + n * 4], [1, 0], clamp)} filter={q > 10 ? "url(#tn-b18)" : undefined} />;
               }),
             )}
-            <circle r={330 * grow * die} cy={-q * 4} fill="#fffbe6" />
+            <circle r={330 * grow} cy={-q * 4} fill="#fffbe6" opacity={interpolate(q, [5, 18], [1, 0], clamp)} filter="url(#tn-b18)" />
             {/* 불이 꺼진 뒤 연기 속 잔불 */}
             {[-520, -120, 330, 640].map((x, i) => (
               <circle key={x} cx={x} cy={260 + (i % 2) * 120} r={420} fill="url(#tn-fire)" opacity={(1 - die) * (0.75 + 0.2 * Math.sin(f / 3 + i))} style={screen} />
@@ -232,6 +234,8 @@ export const FxOverlay: React.FC<{ fx?: ToonFx; f: number; total: number }> = ({
       <g>
         <rect width={W} height={H} fill="#fff6dc" opacity={interpolate(q, [0, 2, 14], [1, 0.92, 0], clamp)} />
         <rect width={W} height={H} fill="#ff8a3a" opacity={interpolate(q, [0, 10, 70], [0.5, 0.3, 0.08], clamp)} style={screen} />
+        {/* 불이 나가 어두워진 실내 */}
+        <rect width={W} height={H} fill="#140a0c" opacity={interpolate(q, [26, 60], [0, 0.45], clamp)} />
         {/* 이쪽으로 날아오는 조각 */}
         {Array.from({ length: 34 }, (_, i) => {
           const a = rnd(i, 1) * Math.PI * 2;
@@ -282,7 +286,7 @@ export const FxOverlay: React.FC<{ fx?: ToonFx; f: number; total: number }> = ({
     return (
       <g style={screen}>
         {[140, 560, 960].map((x, i) => (
-          <polygon key={i} points="-16,0 16,0 210,-1900 -210,-1900" fill="url(#tn-beam)" opacity={0.26} filter="url(#tn-b3)" transform={`translate(${x},${[1120, 980, 1240][i]}) rotate(${Math.sin(f / (30 + i * 6) + i * 2) * 30})`} />
+          <polygon key={i} points="-5,0 5,0 190,-1900 -190,-1900" fill="url(#tn-beam)" opacity={0.26} filter="url(#tn-b3)" transform={`translate(${x},${[1120, 980, 1240][i]}) rotate(${Math.sin(f / (30 + i * 6) + i * 2) * 30})`} />
         ))}
       </g>
     );

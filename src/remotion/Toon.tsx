@@ -42,12 +42,14 @@ const OUT_PAL: Partial<Record<ToonPlace, { sky: string[]; far: string; mid: stri
   "cliff-day": { sky: DAY_SKY, far: "#a9c4d8", mid: "#8fae9a", near: "#7f9a78", ground: ["#cdb68c", "#7a6646"] },
   "camp-night": { sky: ["#060914", "#1c2746", "#46557c"], far: "#1a2340", mid: "#121a30", near: "#0c1224", ground: ["#4a4a58", "#1c1e2c"] },
   "border-night": { sky: NIGHT_SKY, far: "#4a5c96", mid: "#1a2654", near: "#101a3a", ground: ["#4a5578", "#171d3a"] },
+  "airfield-day": { sky: DAY_SKY, far: "#9fc0d4", mid: "#7fa890", near: "#6a9a6a", ground: ["#9fcf84", "#4f8a50"] },
+  "airfield-night": { sky: NIGHT_SKY, far: "#1b2760", mid: "#141e4c", near: "#0e1638", ground: ["#33406e", "#141a38"] },
   "ruins-day": { sky: ["#3f95e0", "#a9d8f5", "#ffe9c0"], far: "#e0b070", mid: "#d8a868", near: "#c9924e", ground: ["#f0cc8c", "#b9803f"] },
   battlefield: { sky: ["#3a3444", "#8a6258", "#e09a5c"], far: "#7a5e58", mid: "#5a4644", near: "#443436", ground: ["#8a6c52", "#3a2c26"] },
 };
 
 const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
-  const night = place === "rail-night" || place === "street-night" || place === "forest-night" || place === "sea-night" || place === "camp-night" || place === "border-night";
+  const night = place === "rail-night" || place === "street-night" || place === "forest-night" || place === "sea-night" || place === "camp-night" || place === "border-night" || place === "airfield-night";
   const dusk = place === "farm-dusk";
   const urban = place === "street-night" || place === "city-day";
   const sea = isSea(place);
@@ -121,7 +123,7 @@ const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f
         );
       })}
       {/* 먼 산 → 가까운 언덕(깊이마다 다르게 움직임) */}
-      <path d={hill(11, sea || place === "camp-night" ? 70 : place === "snow-mountain" || place === "mountain-day" || place === "border-night" ? 430 : place === "battlefield" ? 120 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
+      <path d={hill(11, sea || place === "camp-night" || place === "airfield-day" || place === "airfield-night" ? 70 : place === "snow-mountain" || place === "mountain-day" || place === "border-night" ? 430 : place === "battlefield" ? 120 : 250, HZ + 10, cam.x * 0.06, 150)} fill={far} filter="url(#tn-b3)" />
       {place === "snow-mountain" ? <path d={hill(11, 430, HZ + 10, cam.x * 0.06, 150)} fill="#fff" opacity={0.55} transform="translate(0,-34) scale(1,0.93)" style={{ transformOrigin: `540px ${HZ}px` }} filter="url(#tn-b3)" clipPath="url(#tn-snowcap)" /> : null}
       <rect y={HZ - 200} width={W} height={260} fill={`url(#tn-haze-${place})`} opacity={0.75} />
       {sea ? null : <path d={hill(23, place === "snow-mountain" ? 240 : 150, HZ + 14, cam.x * 0.12, 210)} fill={mid} />}
@@ -322,6 +324,8 @@ const SOFT_GROUND: Partial<Record<ToonPlace, { stripe: string; o: number; tuft?:
   "camp-night": { stripe: "#05070f", o: 0.25 },
   "border-night": { stripe: "#05070f", o: 0.22, tuft: "#0c1430" },
   "ruins-day": { stripe: "#a8703a", o: 0.14 },
+  "airfield-day": { stripe: "#2f7a3a", o: 0.12 },
+  "airfield-night": { stripe: "#05070f", o: 0.16 },
 };
 
 const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
@@ -1335,7 +1339,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
   const footA: V2 = moving ? { x: sn * stride, y: -Math.max(0, cs) * lift } : { x: 24, y: 0 };
   const footB: V2 = moving ? { x: -sn * stride, y: -Math.max(0, -cs) * lift } : { x: -22, y: 0 };
   // 서 있을 때는 다리를 거의 펴서(무릎이 굽어 엉거주춤해 보이던 것) 그린다
-  const seg = moving ? 110 : 95.6;
+  const seg = a.pose === "walk" ? 101 : moving ? 110 : 95.6;
   const legA = ik({ x: 8, y: hip.y }, { x: footA.x, y: footA.y - 14 }, seg, seg, -1);
   const legB = ik({ x: -8, y: hip.y }, { x: footB.x, y: footB.y - 14 }, seg, seg, -1);
   // 무릎 꿇기·앉기·웅크리기: 다리 모양을 정해 둔다
@@ -1435,7 +1439,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
     bB = -1;
   }
   if (a.pose === "speech") {
-    hA = { x: 104 + Math.sin(f / 6) * 16, y: -222 + Math.sin(f / 4.3) * 34 };
+    hA = { x: 146 + Math.sin(f / 6) * 12, y: -176 + Math.sin(f / 4.3) * 34 };
     hB = { x: 66, y: -70 };
     bA = 1;
     bB = 1;
@@ -1663,6 +1667,9 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
             {/* 입 */}
             {speaking && face !== "scared" ? (
               <ellipse cx={36} cy={46} rx={17} ry={4 + mouthOpen * 15} fill="#5a1f1f" stroke={INK} strokeWidth={5} />
+            ) : face === "scared" && (a.pose === "work" || a.pose === "sneak" || a.pose === "think") ? (
+              // 몰래 움직일 때: 입을 꾹 다물고 긴장한 얼굴
+              <path d="M18,50 q8,-7 16,0 q8,7 16,0" fill="none" stroke={INK} strokeWidth={6} strokeLinecap="round" />
             ) : face === "scared" ? (
               <ellipse cx={36} cy={48} rx={15} ry={19 + Math.sin(f / 3) * 3} fill="#5a1f1f" stroke={INK} strokeWidth={4} />
             ) : face === "happy" ? (
@@ -1672,7 +1679,7 @@ const Actor: React.FC<{ a: ToonActor; f: number; total: number; i: number; cam: 
             ) : face === "angry" || face === "sad" ? (
               <path d="M12,54 q24,-22 48,0" fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round" />
             ) : (
-              <path d="M18,46 q18,6 36,0" fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round" />
+              <path d="M19,48 q17,1 34,0" fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round" />
             )}
             {/* 머리·모자 */}
             {R.hat === "hair" ? <path d="M-84,-8 Q-92,-92 0,-90 Q80,-90 84,-30 Q40,-66 -30,-52 Q-66,-44 -84,-8 Z" fill={R.hatColor ?? "#4a3426"} {...line} /> : null}
@@ -1819,7 +1826,7 @@ const Atmos: React.FC<{ place: ToonPlace; f: number; cam: Cam; L: Light }> = ({ 
 const Foreground: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
   const sh = -cam.x * 2.4;
   const col = place === "field-day" ? "#143a22" : place === "farm-dusk" ? "#1c0f1c" : place === "snow-mountain" ? "#dfe8f5" : place === "desert-day" ? "#7a5226" : place === "cliff-day" ? "#4a3a26" : place === "mountain-day" ? "#2f3a24" : place === "battlefield" ? "#171014" : place === "sea-day" ? "#6a5a36" : place === "city-day" ? "#2a2e3a" : "#04060f";
-  const bare = place === "snow-mountain" || place === "cliff-day" || place === "battlefield" || place === "mountain-day" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night" || place === "camp-night" || place === "border-night" || place === "ruins-day";
+  const bare = place === "snow-mountain" || place === "cliff-day" || place === "battlefield" || place === "mountain-day" || place === "desert-day" || isSea(place) || place === "city-day" || place === "street-night" || place === "camp-night" || place === "border-night" || place === "ruins-day" || place === "airfield-day" || place === "airfield-night";
   return (
     <g>
       <g filter="url(#tn-b18)" opacity={0.95}>
@@ -1843,7 +1850,7 @@ const Foreground: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place
 };
 
 /** 깊이 방향 카메라가 먹는 장소(바닥이 세계 좌표로 그려진 곳) */
-const DOLLY_OUT: readonly ToonPlace[] = ["field-day", "farm-dusk", "forest-night", "snow-mountain", "desert-day", "mountain-day", "battlefield", "camp-night", "border-night", "ruins-day"];
+const DOLLY_OUT: readonly ToonPlace[] = ["field-day", "farm-dusk", "forest-night", "snow-mountain", "desert-day", "mountain-day", "battlefield", "camp-night", "border-night", "ruins-day", "airfield-day", "airfield-night"];
 
 /** 만화 장면 한 컷. sceneOffset: 같은 장면이 여러 컷에 이어질 때 장면 첫 컷부터 지난 프레임, sceneFrames: 장면 전체 길이 */
 export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFrames: number }> = ({ spec, sceneOffset, sceneFrames }) => {
@@ -1870,7 +1877,7 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   let camZ = 0;
   let zoom = 1;
   let focusY = 700;
-  const [zs, ze] = stage ? [-0.5, 1.5] : mode === "reveal" ? [0.02, shot === "epic" ? -1.45 : -0.85] : mode === "dolly" ? [shot === "epic" ? -1.5 : -1.0, -0.02] : shot === "epic" ? [-1.35, -1.05] : shot === "wide" ? [-0.42, -0.2] : [-0.08, 0.02];
+  const [zs, ze] = stage ? [-0.5, 1.5] : mode === "reveal" ? [0.06, shot === "epic" ? (actors.length > 1 ? -0.95 : -1.35) : -0.6] : mode === "dolly" ? [shot === "epic" ? -1.5 : -1.0, -0.02] : shot === "epic" ? [-1.35, -1.05] : shot === "wide" ? [-0.42, -0.2] : [-0.08, 0.02];
   const zt = mode === "reveal" || mode === "dolly" ? swoop : e;
   if (deep) camZ = lerp(zs, ze, zt) + (mode === "reveal" ? -0.12 : 0.06) * p;
   else zoom = mode === "reveal" ? lerp(1.9, 1.02, swoop) : mode === "dolly" ? lerp(1.02, 1.75, swoop) : lerp(1.02, 1.1, e);
@@ -1905,9 +1912,10 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   const items: Item[] = [];
   const set = buildSet(spec.place, f, bgCam);
   const crowded = !!spec.crowd;
-  [...(set?.items ?? []), ...outdoorItems(spec.place, f, bgCam)].forEach((it, n) => {
+  [...(set?.items ?? []), ...outdoorItems(spec.place, f, bgCam, !!spec.old)].forEach((it, n) => {
     // 청중이 찬 홀에서는 탁자를 빼 사람이 잘 보이게
-    if (crowded && (spec.place === "hall" || spec.place === "hall-night") && String((it.el as React.ReactElement).key).startsWith("fu")) return;
+    const hasPillar = (spec.props ?? []).some((pr) => pr.kind === "pillar");
+    if ((crowded || hasPillar) && (spec.place === "hall" || spec.place === "hall-night") && String((it.el as React.ReactElement).key).startsWith("fu")) return;
     items.push({ z: it.z, el: mirror(it.el, `m${n}`) });
   });
   (spec.props ?? []).forEach((pr, i) => {
@@ -1929,6 +1937,7 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
         old: !!spec.old,
         indoor,
         seated: indoor,
+        sad: !!main && (main.face === "sad" || main.pose === "mourn"),
         z0: stage ? 0.1 : 0.6,
         z1: stage ? 1.85 : 2.6,
         keep: main && !stage ? ((lerp(main.x, main.toX ?? main.x, p) - 0.5) * W) / sOf(0.12) : undefined,
@@ -1950,15 +1959,18 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
       return { x: VPX + (((lerp(a.x, a.toX ?? a.x, p) - 0.5) * W) / sOf(z0) - cam.x) * sz, y: yOf(z0 - camZ) - ((shot === "close" ? 395 : 300) - lowPose) * sz * size };
     });
     // 기둥을 파는 장면은 기둥까지 화면에 담는다
-    const post = (spec.props ?? []).find((pr) => pr.kind === "pillar");
-    if (post && at.length === 1 && shot === "medium") at.push({ x: VPX + (((post.x - 0.5) * W) / sOf(0.3) - cam.x) * sOf(0.3 - camZ), y: at[0].y - 60 });
+    const post = (spec.props ?? []).find((pr) => pr.kind === "pillar" || (pr.kind === "crate" && actors[0].pose === "work"));
+    if (post && at.length === 1 && shot === "medium" && !(spec.props ?? []).some((pr) => OVERLAY_PROPS.includes(pr.kind))) at.push({ x: VPX + (((post.x - 0.5) * W) / sOf(0.3) - cam.x) * sOf(0.3 - camZ), y: at[0].y - 60 });
     focusX = at.reduce((n, q) => n + q.x, 0) / at.length;
     if (mode !== "tilt") focusY = at.reduce((n, q) => n + q.y, 0) / at.length;
     if (at.length === 2) zoom = Math.min(zoom, Math.max(1.05, 900 / (Math.abs(at[0].x - at[1].x) + 270)));
   }
   const goalY = shot === "close" ? 690 : 720;
   const fit = (v: number, size: number) => Math.min(0, Math.max(size - size * zoom, v));
-  const tx = fit(540 - focusX * zoom + jx, W);
+  // 떠 있는 그림이 있으면 인물을 반대쪽으로 비켜 세운다(얼굴 가림 방지)
+  const solo = actors.length === 1 && mag.length > 0 && shot === "medium";
+  const goalX = solo ? (mag[0].x > 0.5 ? 380 : 700) : 540;
+  const tx = fit(goalX - focusX * zoom + jx, W);
   const ty = fit((shot === "wide" || shot === "epic") && mode !== "tilt" && !actors.length ? 800 - 800 * zoom + jy : goalY - focusY * zoom + jy, H);
   return (
     <AbsoluteFill style={{ backgroundColor: "#070912", overflow: "hidden" }}>

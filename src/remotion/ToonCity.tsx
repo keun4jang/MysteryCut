@@ -140,7 +140,7 @@ const buildPlaza = (night: boolean, f: number, cam: Cam): SetOut => {
         </defs>
         <rect width={W} height={HZ + 160} fill="url(#ts-plz)" />
         {night ? <Stars f={f} n={50} h={620} /> : null}
-        <circle cx={moonX} cy={210} r={night ? 74 : 100} fill={night ? "#fdf6d8" : "#fffbe0"} />
+        <circle cx={moonX} cy={210} r={night ? 74 : 78} fill={night ? "#fdf6d8" : "#fffbe0"} />
         <circle cx={moonX} cy={210} r={330} fill="url(#tn-glow)" opacity={night ? 0.4 : 0.6} style={screen} />
         {[0, 1, 2].map((i) => (
           <ellipse key={i} cx={((rnd(i, 7) * 1500 + f * (0.5 + i * 0.15)) % 1700) - 300} cy={190 + i * 140} rx={230} ry={40} fill={night ? "#7f90d8" : "#fff"} opacity={night ? 0.18 : 0.8} filter="url(#tn-b8)" />
@@ -317,7 +317,33 @@ const fence = (wx: number, z1: number, cam: Cam, key: string): SetItem[] => {
   return out;
 };
 
-export const outdoorItems = (place: ToonPlace, f: number, cam: Cam): SetItem[] => {
+/** 활주로에 서 있는 비행기(옆모습, 길이 약 2200) */
+const ParkedPlane: React.FC<{ old: boolean; f: number; night: boolean }> = ({ old, f, night }) => {
+  const c = night ? "#8f9cc0" : old ? "#b9c2c8" : "#eef2f6";
+  const B = { ...line, strokeWidth: 11 };
+  return (
+    <g>
+      <ellipse cy={10} rx={1100} ry={46} fill="#000" opacity={0.35} />
+      <path d="M-420,-120 V0 M360,-130 V0" stroke={INK} strokeWidth={34} />
+      {[-450, -390, 340].map((x) => (
+        <circle key={x} cx={x} cy={-44} r={48} fill="#22242c" {...B} />
+      ))}
+      <path d="M-760,-420 L-1010,-900 Q-1000,-930 -930,-930 L-850,-930 L-560,-440 Z" fill={old ? tone(c, -0.2) : "#c9402f"} {...B} />
+      <path d="M-1060,-380 Q-900,-470 -500,-480 L560,-480 Q900,-460 980,-300 Q960,-170 700,-150 L-560,-150 Q-900,-200 -1060,-380 Z" fill={c} {...B} />
+      <path d="M-1060,-380 Q-900,-470 -500,-480 L560,-480 Q900,-460 980,-300 Q960,-170 700,-150 L-560,-150 Q-900,-200 -1060,-380 Z" fill="url(#tn-down)" />
+      <path d="M740,-430 Q880,-400 930,-330 L760,-330 Z" fill={night ? "#ffe2a0" : "#7fb6e0"} {...B} strokeWidth={8} />
+      {Array.from({ length: 11 }, (_, i) => (
+        <rect key={i} x={-480 + i * 100} y={-390} width={52} height={60} rx={16} fill={night ? "#ffdf9a" : "#7fb6e0"} stroke={INK} strokeWidth={7} />
+      ))}
+      {old ? null : <rect x={-900} y={-300} width={1830} height={22} fill="#c9402f" />}
+      <path d="M-120,-230 L-420,-70 L-180,-60 L260,-210 Z" fill={tone(c, -0.18)} {...B} />
+      <rect x={-130} y={-190} width={300} height={120} rx={54} fill={tone(c, -0.3)} {...B} />
+      {old ? <ellipse cx={190} cy={-130} rx={16} ry={190 * Math.abs(Math.sin(f * 0.9)) + 20} fill="#22242c" opacity={0.75} /> : <ellipse cx={164} cy={-130} rx={20} ry={50} fill="#22242c" />}
+    </g>
+  );
+};
+
+export const outdoorItems = (place: ToonPlace, f: number, cam: Cam, old = false): SetItem[] => {
   const items: SetItem[] = [];
   const put = (key: string, wx: number, z: number, el: React.ReactNode) => {
     if (!near(z, cam))
@@ -330,6 +356,49 @@ export const outdoorItems = (place: ToonPlace, f: number, cam: Cam): SetItem[] =
         ),
       });
   };
+  if (place === "airfield-day" || place === "airfield-night") {
+    const night = place === "airfield-night";
+    const zn = cz(cam) - 0.55;
+    const strip = (a: number, b: number, z0: number, z1: number) => pts([P3(a, 0, z0, cam), P3(b, 0, z0, cam), P3(b, 0, z1, cam), P3(a, 0, z1, cam)]);
+    items.push({
+      z: 98,
+      el: (
+        <g key="runway">
+          <polygon points={strip(-520, 520, zn, 9)} fill={night ? "#262b46" : "#6a6f7a"} />
+          <polygon points={strip(-480, -455, zn, 9)} fill="#f4f1ea" opacity={0.8} />
+          <polygon points={strip(455, 480, zn, 9)} fill="#f4f1ea" opacity={0.8} />
+          {Array.from({ length: 16 }, (_, i) => -1.8 + i * 0.42)
+            .filter((z) => z > zn)
+            .map((z) => (
+              <polygon key={z} points={strip(-20, 20, z, z + 0.2)} fill="#f4f1ea" opacity={0.85} />
+            ))}
+          {Array.from({ length: 14 }, (_, i) => -1.4 + i * 0.5)
+            .filter((z) => z > zn + 0.2)
+            .flatMap((z) => [-560, 560].map((x) => [x, z]))
+            .map(([x, z], i) => {
+              const [px, py] = P3(x, 20, z, cam);
+              return <circle key={i} cx={px} cy={py} r={(night ? 70 : 16) * sOf(z - cz(cam))} fill={night ? "url(#tn-fire)" : "#f2c230"} style={night ? screen : undefined} />;
+            })}
+        </g>
+      ),
+    });
+    put("plane", -330, 1.9, <ParkedPlane old={old} f={f} night={night} />);
+    put(
+      "ctl",
+      1250,
+      2.3,
+      <g>
+        <rect x={-700} y={-420} width={1400} height={420} fill={night ? "#3f4a70" : "#d9d2c2"} {...line} strokeWidth={10} />
+        {Array.from({ length: 7 }, (_, i) => (
+          <rect key={i} x={-640 + i * 190} y={-320} width={120} height={150} fill={night ? "#ffcf7a" : "#7fa8c4"} {...line} />
+        ))}
+        <rect x={-130} y={-1500} width={260} height={1100} fill={night ? "#4a567e" : "#e6dfcf"} {...line} strokeWidth={10} />
+        <path d="M-230,-1500 L-290,-1780 H290 L230,-1500 Z" fill={night ? "#ffe2a0" : "#9fd0ea"} {...line} strokeWidth={10} />
+        <rect x={-320} y={-1850} width={640} height={74} fill="#5a606e" {...line} strokeWidth={10} />
+        <circle cy={-1900} r={40} fill="#ff4a3a" opacity={0.6 + 0.4 * Math.sin(f / 5)} />
+      </g>,
+    );
+  }
   if (place === "camp-night") {
     items.push(...fence(-820, 3, cam, "fa"), ...fence(820, 3, cam, "fb"));
     put("t1", -900, 1.25, <Tower f={f} k={0} />);

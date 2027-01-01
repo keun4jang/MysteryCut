@@ -4,8 +4,8 @@
  */
 import { z } from "zod";
 
-export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day", "mountain-day", "cliff-day", "battlefield", "plaza-day", "plaza-night", "aerial-day", "aerial-night", "camp-night", "border-night", "ruins-day"] as const;
-export const TOON_INDOOR = ["room", "court", "office", "hospital", "prison", "hall", "hall-night", "palace", "archive", "factory", "cave"] as const;
+export const TOON_OUTDOOR = ["rail-night", "street-night", "city-day", "farm-dusk", "field-day", "forest-night", "snow-mountain", "sea-day", "sea-night", "desert-day", "mountain-day", "cliff-day", "battlefield", "plaza-day", "plaza-night", "aerial-day", "aerial-night", "camp-night", "border-night", "ruins-day", "airfield-day", "airfield-night"] as const;
+export const TOON_INDOOR = ["room", "court", "office", "hospital", "prison", "hall", "hall-night", "palace", "archive", "factory", "cave", "station"] as const;
 export const TOON_PLACES = [...TOON_OUTDOOR, ...TOON_INDOOR] as const;
 export const TOON_ROLES = ["man", "woman", "thief", "police", "judge", "detective", "worker", "shadow", "doctor", "soldier", "sailor", "elder", "child", "farmer", "pilot"] as const;
 export const TOON_POSES = ["stand", "walk", "run", "point", "shock", "carry", "cheer", "sneak", "think", "talk", "read", "wave", "rescue", "work", "sit", "crouch", "mourn", "speech"] as const;
@@ -182,7 +182,7 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
     actors.length = 1;
     actors[0].x = 0.33;
     actors[0].toX = undefined;
-    pillar.x = 0.66;
+    pillar.x = 0.61;
   }
   const crowd = shot.crowd && shot.crowd !== "none" ? shot.crowd : undefined;
   const fx = shot.fx && shot.fx !== "none" ? shot.fx : undefined;
@@ -200,7 +200,7 @@ export function sanitizeToon(shot: ToonLlmShot): ToonSpec {
 const SNOW_RE = /눈\s?(보라|사태|덮|밭|길|속|더미|이 내|이 쌓|이 오)|설산|설원|폭설|겨울|한파|빙하|빙벽|얼음|영하|동상|얼어|히말라야|에베레스트|알프스|안나푸르나|K2|남극|북극|시베리아|스키|등반/;
 export const hasSnow = (text: string) => SNOW_RE.test(text);
 
-const GRAND: readonly ToonPlace[] = ["hall", "hall-night", "court", "palace", "archive", "prison", "factory", "hospital", "office", "cave", "plaza-day", "plaza-night", "camp-night", "border-night", "ruins-day", "battlefield", "snow-mountain", "desert-day", "mountain-day", "field-day", "forest-night"];
+const GRAND: readonly ToonPlace[] = ["hall", "hall-night", "court", "palace", "archive", "prison", "factory", "hospital", "office", "cave", "plaza-day", "plaza-night", "camp-night", "border-night", "ruins-day", "airfield-day", "airfield-night", "station", "battlefield", "snow-mountain", "desert-day", "mountain-day", "field-day", "forest-night"];
 const AERIAL: readonly ToonPlace[] = ["aerial-day", "aerial-night"];
 const WIDE_ONLY: readonly ToonFx[] = ["explosion", "fire", "searchlight"];
 
@@ -211,6 +211,7 @@ const WIDE_ONLY: readonly ToonFx[] = ["explosion", "fire", "searchlight"];
  * - 군중·큰 사건 컷은 언제나 넓게
  */
 export function directShots(specs: Array<ToonSpec | undefined>): void {
+  tidyScenes(specs);
   let run = 0;
   let opens = 0;
   let n = 0;
@@ -243,7 +244,8 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
     } else if (fresh && grand && a.pose !== "work") {
       const k = opens++ % 3;
       const plaza = s.place === "plaza-day" || s.place === "plaza-night";
-      s.cam = plaza && k !== 1 ? "tilt" : k === 1 ? "dolly" : "reveal";
+      // 영상 첫 컷은 늘 도시 위에서 주인공에게 밀고 들어간다
+      s.cam = n === 1 || s.actors.length > 1 ? "dolly" : plaza && k !== 1 ? "tilt" : k === 1 ? "dolly" : "reveal";
       s.shot = s.cam === "tilt" ? "wide" : "epic";
     } else if (big) {
       s.shot = "wide";
@@ -252,10 +254,10 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
       s.shot = "medium";
       s.cam = "push";
     } else {
-      const solo = s.actors.length === 1 && !travels;
-      const order: ToonShot[] = solo && !overlay ? ["medium", "close", "wide"] : ["medium", "wide"];
+      const solo = s.actors.length === 1 && !travels && !(s.props ?? []).some((p) => p.kind === "pillar");
+      const order: ToonShot[] = a.pose === "sneak" ? ["wide", "medium"] : solo && !overlay ? ["medium", "close", "wide"] : ["medium", "wide"];
       let shot = order[n % order.length];
-      if (solo && !overlay && (a.pose === "shock" || a.pose === "mourn")) shot = "close";
+      if (solo && !overlay && (a.pose === "shock" || a.pose === "mourn" || a.face === "sad" || a.face === "scared")) shot = "close";
       if (shot === prev?.shot) shot = order[(order.indexOf(shot) + 1) % order.length];
       s.shot = shot;
       s.cam = shot === "wide" ? (grand ? (run % 2 ? "reveal" : "dolly") : "push") : shot === "close" ? "push" : soft;
@@ -266,3 +268,47 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
   }
 }
 type ToonCamName = (typeof TOON_CAMS)[number];
+
+/** 연출 전에 장면 내용을 다듬는다(1/1 전체 영상을 보고 고친 것들) */
+function tidyScenes(specs: Array<ToonSpec | undefined>): void {
+  let lastOverlay = -9;
+  let blown = false;
+  let first = true;
+  specs.forEach((s, i) => {
+    if (!s) return;
+    const isOver = (p: ToonProp) => OVERLAY_PROPS.includes(p.kind);
+    const plaza = s.place === "plaza-day" || s.place === "plaza-night";
+    // 첫 컷: 떠 있는 그림 없이, 주인공이 걸어 들어온다
+    if (first) {
+      first = false;
+      s.props = (s.props ?? []).filter((p) => !isOver(p));
+      const a = s.actors[0];
+      if (a && s.actors.length === 1 && (a.pose === "stand" || a.pose === "think")) {
+        a.pose = "walk";
+        a.x = 0.34;
+        a.toX = 0.56;
+      }
+    }
+    // 떠 있는 그림은 두 컷에 한 번까지. 광장엔 시계탑이 있으니 시계를 또 띄우지 않고, 슬퍼하는 장면엔 돋보기를 빼고
+    const grief = s.actors.some((a) => a.pose === "mourn");
+    s.props = (s.props ?? []).filter((p) => {
+      if (!isOver(p)) return true;
+      if (p.kind === "question") return true;
+      if (grief || (p.kind === "clock" && plaza) || i - lastOverlay < 2) return false;
+      lastOverlay = i;
+      return true;
+    });
+    // 폭발이 지나간 홀은 그 뒤로 불이 꺼진 어두운 홀
+    if (s.place === "hall" && blown) s.place = "hall-night";
+    if (s.fx === "explosion") blown = true;
+    // 감시탑이 있는 곳은 탐조등이 이미 돈다
+    if (s.fx === "searchlight" && (s.place === "camp-night" || s.place === "border-night")) s.fx = undefined;
+    // 허공에 망치질하지 않게 작업할 상자를 앞에 둔다
+    const w = s.actors.find((a) => a.pose === "work");
+    if (w && !s.props.some((p) => p.kind === "pillar")) {
+      if (s.actors.length === 1) w.x = 0.38;
+      s.props = s.props.filter((p) => p.kind !== "crate" && p.kind !== "desk" && p.kind !== "table");
+      s.props.push({ kind: "crate", x: w.x > 0.5 ? w.x - 0.25 : w.x + 0.25, z: 0.16, scale: 0.84 });
+    }
+  });
+}

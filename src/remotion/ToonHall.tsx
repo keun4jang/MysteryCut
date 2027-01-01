@@ -73,6 +73,7 @@ const HALLS: Partial<Record<ToonPlace, Hall>> = {
   archive: { R: 900, Hc: 2200, zf: 3.6, dz: 0.5, wall: "#4a3324", low: "#3a2619", floor: "#5f4028", ceil: "#1f140d", fog: "#c98f4a", lamps: { h: 1000, every: 1, color: "#ffd48a", kind: "shade" } },
   prison: { R: 760, Hc: 2000, zf: 3.3, dz: 0.5, wall: "#6a707c", low: "#4b505c", floor: "#5a5e68", ceil: "#23262e", fog: "#aeb9cc", lamps: { h: 1500, every: 2, color: "#e6eefc", kind: "shade" } },
   factory: { R: 1100, Hc: 1900, zf: 3.5, dz: 0.55, wall: "#5a4a48", low: "#3a2f33", floor: "#4f4644", ceil: "#1f1a20", fog: "#ff9a4a", win: { h0: 1150, h1: 1600, glass: "#ffc27a", shaft: "#ffb46a", o: 0.16 }, pillar: { wx: 930, w: 70, color: "#3f4450" }, lamps: { h: 1150, every: 2, color: "#ffd48a", kind: "shade" } },
+  station: { R: 1120, Hc: 1700, zf: 3.8, dz: 0.55, wall: "#9fb4c6", low: "#5f7486", floor: "#aab4ba", ceil: "#54697c", fog: "#e6f2ff", win: { h0: 480, h1: 1480, glass: "#bfe0f5", shaft: "#eef8ff", o: 0.16 }, pillar: { wx: 800, w: 90, color: "#dfe6ec", stone: true }, lamps: { h: 1250, every: 2, color: "#f4fbff", kind: "shade" }, tiles: true, beams: true },
   room: { R: 760, Hc: 1080, zf: 1.5, dz: 0.5, wall: "#5d6a8a", low: "#4a3527", floor: "#7a5436", ceil: "#2f3650", fog: "#6f7fb0", lamps: { h: 820, every: 9, color: "#ffe2a0", kind: "shade" } },
 };
 
@@ -177,7 +178,7 @@ const EndWall: React.FC<{ place: ToonPlace; c: Hall; f: number }> = ({ place, c,
       ) : null}
       <rect x={-240} y={-760} width={480} height={760} fill={place === "factory" ? "#ff9a3a" : tone(c.low, -0.25)} {...L18} />
       <rect x={-10} y={-760} width={20} height={760} fill={INK} opacity={0.6} />
-      {place === "office" ? (
+      {place === "office" || place === "station" ? (
         <g>
           <circle cy={-980} r={110} fill="#f4efe0" {...L18} />
           <path d="M0,-980 V-1050 M0,-980 H52" stroke={INK} strokeWidth={16} />
@@ -268,6 +269,19 @@ const Furniture: React.FC<{ place: ToonPlace; i: number; sg: number; f: number }
       </g>
     );
   }
+  if (place === "station")
+    return (
+      <g>
+        <ellipse cy={4} rx={260} ry={16} fill="#000" opacity={0.28} />
+        <path d="M-200,-110 V0 M200,-110 V0 M-214,0 H-186 M186,0 H214" stroke={INK} strokeWidth={22} strokeLinecap="round" />
+        {[-165, -55, 55, 165].map((x) => (
+          <g key={x}>
+            <rect x={x - 50} y={-250} width={100} height={130} rx={18} fill={["#3f74a8", "#c9783a"][i % 2]} {...line} />
+            <rect x={x - 52} y={-132} width={104} height={32} rx={12} fill={tone(["#3f74a8", "#c9783a"][i % 2], -0.2)} {...line} />
+          </g>
+        ))}
+      </g>
+    );
   const day = place === "hall";
   return (
     <g>
@@ -286,7 +300,7 @@ const Furniture: React.FC<{ place: ToonPlace; i: number; sg: number; f: number }
     </g>
   );
 };
-const FURN_X: Partial<Record<ToonPlace, number>> = { hospital: 670, office: 640, factory: 820, hall: 430, "hall-night": 430 };
+const FURN_X: Partial<Record<ToonPlace, number>> = { station: 540, hospital: 670, office: 640, factory: 820, hall: 430, "hall-night": 430 };
 
 export const buildHall = (place: ToonPlace, f: number, cam: Cam): SetOut | undefined => {
   const c = HALLS[place];
