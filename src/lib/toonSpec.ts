@@ -294,6 +294,20 @@ const PROP_WORDS: Partial<Record<ToonPropKind, RegExp>> = {
   moneybags: /돈|현금|지폐|금괴|금화|보석|몸값|거액|우편|파운드|달러|상금|훔/,
 };
 type Guarded = { place: ToonPlace; crowd?: string; fx?: string; actors: Array<{ role: ToonRole; pose: ToonPose; face?: ToonFace; toX?: number }>; props?: Array<{ kind: ToonPropKind }> };
+/** 아시아 이야기 — 유럽 성당 광장·첨탑 도시를 그리면 안 된다(1/1 시험: 1949년 도쿄에 유럽 광장이 나옴) */
+const ASIA_RE = /일본|도쿄|오사카|교토|중국|베이징|상하이|홍콩|대만|타이베이|한국|조선|고려|신라|백제|서울|부산|대구|평양|한양|경성|인도(?!양|네|하|적|주)|태국|베트남|필리핀|말레이시아|싱가포르|몽골|티베트/;
+const WEST_RE = /미국|영국|프랑스|독일|이탈리아|스페인|러시아|소련|폴란드|네덜란드|벨기에|스위스|오스트리아|스웨덴|노르웨이|유럽|런던|파리|뉴욕|캐나다|멕시코|브라질/;
+/** 아시아만 나오는 이야기인가(서양 나라가 같이 나오면 어느 쪽 장면인지 알 수 없어 바꾸지 않는다) */
+export const isAsiaStory = (all: string) => ASIA_RE.test(all) && !WEST_RE.test(all);
+/** firstYear: 이야기에서 가장 이른 해. 옛날이면 현대 빌딩도 못 쓴다 */
+export function asiaPlace(s: Pick<ToonSpec, "place" | "props">, firstYear = 2000): void {
+  const day = firstYear < 1960 ? "field-day" : "city-day";
+  const night = firstYear < 1900 ? "forest-night" : "street-night";
+  const swap: Partial<Record<ToonPlace, ToonPlace>> = { "plaza-day": day, "plaza-night": night, "aerial-day": day, "aerial-night": night, "city-day": day, "street-night": night };
+  s.place = swap[s.place] ?? s.place;
+  s.props = s.props?.filter((p) => p.kind !== "statue");
+}
+
 export function guardByText(s: Guarded, text: string, all: string): void {
   const need = s.fx ? FX_WORDS[s.fx as ToonFx] : undefined;
   if (need && !need.test(text)) s.fx = undefined;
@@ -313,8 +327,10 @@ export function guardByText(s: Guarded, text: string, all: string): void {
   if (s.place === "camp-night" && !/수용소|포로|갇|감금|감옥|수감|탈출/.test(all)) s.place = /전쟁|전투|전장|병사|의무병|입대|참전/.test(all) ? "battlefield" : "plaza-night";
   // 약가방 앞에서는 망치질이 아니라 몸을 숙여 돌보는 동작
   if (s.props.some((p) => p.kind === "medkit" || p.kind === "stretcher")) for (const a of s.actors) if (a.pose === "work") a.pose = "crouch";
+  // 고대 유적(기둥·피라미드)은 유적 이야기에만 — '폐가'에 이집트 유적이 나왔다
+  if (s.place === "ruins-day" && !/유적|신전|피라미드|고대|사원|발굴|고고학|문명|왕릉|무덤|기원전/.test(all)) s.place = /폐가|집|마루|방/.test(text) ? "room" : "field-day";
   if (s.crowd === "march" && !/군|병사|부대|전쟁|전투|행진|진격|특공|침공|점령/.test(text)) s.crowd = "onlookers";
-  if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁/.test(text)) for (const a of s.actors) if (a.face === "happy") a.face = "neutral";
+  if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁|찝찝|묻혔|미제|의문/.test(text)) for (const a of s.actors) if (a.face === "happy") a.face = "neutral";
 }
 
 /** 연출 전에 장면 내용을 다듬는다(1/1 전체 영상을 보고 고친 것들) */

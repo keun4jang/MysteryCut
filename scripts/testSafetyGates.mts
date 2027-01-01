@@ -25,7 +25,7 @@ import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
 import { stripItemTag } from "../src/lib/factcheck.js";
-import { directShots, guardByText, sanitizeToon, type ToonSpec } from "../src/lib/toonSpec.js";
+import { directShots, guardByText, isAsiaStory, asiaPlace, sanitizeToon, type ToonSpec } from "../src/lib/toonSpec.js";
 import { structureIssues, dropKnownMonths } from "../src/assistants/structureEdit.js";
 
 let failed = 0;
@@ -316,6 +316,13 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("만화: 말에 없는 폭발·물건은 그리지 않는다", !g.fx && g.props!.length === 0);
   const d = S({});
   guardByText(d, "몇 달 동안 구멍을 넓혀갔죠.", "");
+  const ru = { place: "ruins-day", actors: [], props: [] } as unknown as Parameters<typeof guardByText>[0];
+  guardByText(ru, "철로 주변 폐가 마루에서도 혈흔이 발견됐고요.", "1949년 일본국철 총재가 사라졌어요.");
+  const as = { place: "plaza-night", props: [] } as unknown as Parameters<typeof asiaPlace>[0];
+  asiaPlace(as, 1949);
+  check("만화: 폐가에 고대 유적을 그리지 않는다", ru.place === "room");
+  check("만화: 아시아 이야기에 유럽 광장을 그리지 않는다", as.place === "street-night" && isAsiaStory("일본국철 총재") && !isAsiaStory("미국이 일본에") && !isAsiaStory("인도양에서 사라진 배"));
+  check("위험 표현: '토막 난'·'극단적인 선택'도 잡고 중립화한다", findSensitiveTerms(["토막 난 총재", "2번 극단적인 선택"]).length === 2 && !findSensitiveTerms([softenText("토막 난 총재, 극단적인 선택")]).length);
   check("만화: 구멍 파는 문장엔 일하는 동작", d.actors[0].pose === "work");
   check("만화: 폭발 뒤의 홀은 어둡다", v[4].place === "hall-night");
   check("만화: 하늘에서 본 도시에 사람·군중 없음", !v[5].crowd && v[5].actors.length === 0);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, isAsiaStory, asiaPlace, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -176,13 +176,15 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
   });
   // 이야기에서 가장 이른 시대가 1960년 이전이면 옛날 옷·옛 도시(1939년 목수가 안전모를 쓰고 현대 빌딩 앞에 선 일, 1/1)
   const years = [...`${idea.title} ${idea.hook ?? ""} ${segments.map((s) => s.text).join(" ")}`.matchAll(/(\d{3,4})년(?!\s*(?:동안|간|만|전|뒤|후|넘게|째|이나))/g)].map((m) => Number(m[1])).filter((y) => y > 500 && y < 2100);
+  const asia = isAsiaStory(allText);
+  if (asia) for (const s of segments) if (s.toon) asiaPlace(s.toon, years.length ? Math.min(...years) : undefined);
   if (years.length && Math.min(...years) < 1960)
     for (const s of segments) {
       if (!s.toon) continue;
       s.toon.old = true;
 
-      if (s.toon.place === "city-day") s.toon.place = "plaza-day";
-      if (s.toon.place === "street-night") s.toon.place = "plaza-night";
+      if (!asia && s.toon.place === "city-day") s.toon.place = "plaza-day";
+      if (!asia && s.toon.place === "street-night") s.toon.place = "plaza-night";
       for (const a of s.toon.actors) a.old = true;
     }
   directShots(segments.map((s) => s.toon));

@@ -24,7 +24,9 @@ export const SENSITIVE_PATTERNS: RegExp[] = [
   /\bslept\s+with\b/gi,
   /자살/g,
   /자해/g,
-  /극단적\s*선택/g,
+  /극단적(?:인)?\s*선택/g,
+  // 1/1 시험: 썸네일에 '토막 난 총재' — 노골적 훼손 묘사는 광고 제한·연령제한 대상
+  /토막\s*(?:난|낸|나|내|살인|시신)/g,
   /스스로\s*목숨을\s*끊/g,
   /목을\s*매/g,
   /투신/g,
@@ -53,6 +55,10 @@ export function findSensitiveTerms(texts: (string | undefined)[]): string[] {
 /** 사실 왜곡 없이 중립 표현으로 치환 (구체적 문맥 → 일반 순서) */
 export function softenText(s: string): string {
   return s
+    .replace(/극단적인\s*선택/g, "극단적 선택")
+    .replace(/토막\s*(?:난|낸)/g, "발견된")
+    .replace(/토막\s*(살인|시신)/g, "$1")
+    .replace(/토막\s*(?:나|내)/g, "훼손되")
     // ── 성행위 직접 표현 → 판결문·신문 사회면 어투로 (뜻은 그대로, 광고·연령 안전) ──
     .replace(/(?:성관계|육체관계|정사|잠자리)를\s*(?:가졌|맺었|했|나눴|벌였)다/g, "부정한 관계를 맺었다")
     .replace(/(?:성관계|육체관계|정사|잠자리)를\s*(?:가졌|맺었|했|나눴|벌였)/g, "부정한 관계를 맺었")
