@@ -1854,7 +1854,15 @@ const DOLLY_OUT: readonly ToonPlace[] = ["field-day", "farm-dusk", "forest-night
 
 /** 만화 장면 한 컷. sceneOffset: 같은 장면이 여러 컷에 이어질 때 장면 첫 컷부터 지난 프레임, sceneFrames: 장면 전체 길이 */
 export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFrames: number }> = ({ spec, sceneOffset, sceneFrames }) => {
-  const f = useCurrentFrame() + sceneOffset;
+  const frame = useCurrentFrame() + sceneOffset;
+  const { fps } = useVideoConfig();
+  const lead = spec.lead ? Math.min(Math.round(fps * 2), Math.round(sceneFrames * 0.45)) : 0;
+  if (!spec.lead || !lead) return <ToonShotView spec={spec} f={frame} frames={sceneFrames} />;
+  if (frame < lead) return <ToonShotView spec={spec.lead} f={frame} frames={lead} />;
+  return <ToonShotView spec={spec} f={frame - lead} frames={sceneFrames - lead} />;
+};
+
+const ToonShotView: React.FC<{ spec: ToonSpec; f: number; frames: number }> = ({ spec, f, frames: sceneFrames }) => {
   const { fps } = useVideoConfig();
   const total = Math.max(fps, sceneFrames);
   const p = interpolate(f, [0, total], [0, 1], { extrapolateRight: "clamp" });
@@ -1889,7 +1897,8 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
     zoom = Math.max(zoom, lerp(1.5, 1.16, e));
     focusY = lerp(160, 790, swoop);
   }
-  const fxTotal = spec.quick && spec.fx === "explosion" ? total * 0.3 : total;
+  // 짧은 컷(첫 2초 미리 보기)에서는 바로 터지게
+  const fxTotal = spec.fx === "explosion" && total <= fps * 2 ? total * 0.5 : total;
   const [jx, jy] = shakeOf(spec.fx, f, fxTotal);
   if (spec.fx === "explosion") zoom = Math.max(zoom, 1.06);
 

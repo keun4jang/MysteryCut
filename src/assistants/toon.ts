@@ -1,5 +1,6 @@
+import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -57,11 +58,68 @@ const SYSTEM = [
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
   "- A line about people who died: one person in mourn pose with a sad face (a woman, elder or man — never the person who caused the deaths) and crowd onlookers, at the place where it happened. Never a question mark.",
   "- Keep the place where the story is at that moment. Do not jump to mountains, sea or desert unless the line says so.",
+  "- court only when the story has a trial. Questioning by police happens in an office.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
   "- A closing line (thanks, like, follow): one friendly character in wave pose with happy face.",
   "- Faces must fit the mood: scared or sad for frightening or tragic lines, happy only for clearly good news.",
 ].join("\n");
+
+const REVIEW = [
+  "You are a strict continuity checker for a Korean true-story cartoon. For every narration line you get the picture that was chosen for it. A viewer with the sound off must understand the SAME thing the line says.",
+  "Check each line, one by one:",
+  "1. WHO: is the person in the picture the person the line is about? The main person keeps one role in the whole video. Do not show the main person when the line is about somebody else, and never show the culprit as the mourner.",
+  "2. WHERE: is it the place the line talks about, or the place where the story is at that moment? A questioning happens in an office, not a court. An airport is airfield or station.",
+  "3. WHAT: does the pose, prop, crowd or fx show the action of the line? Someone standing or talking is a mismatch when the line describes digging, hiding, leaving, arresting, flying, exploding, searching.",
+  "4. NOTHING INVENTED: no object, crowd, soldier, weather or event that the line and the story do not support. A floating prop (object, document, clock, medal, gears) must be the very thing the line mentions.",
+  "5. WHEN: day or night as in the story, and no scene before or after its moment.",
+  "6. MOOD: faces and crowds fit the line.",
+  "Return one verdict for EVERY line: i, says = the key action or fact of the line in a few words, shows = what a viewer would understand from the picture alone in a few words, match = true only when says and shows are the same thing. When match is false, or the picture is null, also give fix = a complete corrected shot. Be strict: in a typical draft several lines fail.",
+  "Examples of failures: line 'he dug the hole for months' / picture: a man standing. Line 'the gunfight was over' / picture: an explosion. Line 'he was arrested' / picture: two people just standing (the officer must point, the arrested person crouch or sit). Line 'the demands were clear' / picture: a bomb.",
+  "",
+  "The lists and rules the pictures were chosen from:",
+].join("\n");
+
+const ReviewSchema = z.object({
+  verdicts: z.array(z.object({ i: z.number(), says: z.string(), shows: z.string(), match: z.boolean(), fix: ToonLlmSchema.shape.shots.element.omit({ i: true }).nullish() })),
+});
+
+/** 그림이 문장 내용과 맞는지 한 번 더 대조해 안 맞는 컷만 새로 받는다(1/1 사장님: "내용이랑 애니메이션이 맞는지도 중요해"). 실패하면 그대로 둔다. */
+async function reviewMatch(shots: ToonLlmShot[], segments: NarratedSegment[], idea: StoryIdea): Promise<ToonLlmShot[]> {
+  try {
+    const by = new Map(shots.map((x) => [Math.round(x.i), x]));
+    const all = segments.map((q) => q.text).join(" ");
+    // 말에 없는 폭발·불 등을 먼저 빼고, 그래서 빈 컷은 대조 단계가 새로 채우게 비워 둔다
+    for (const [i, x] of by) {
+      if (!segments[i]) continue;
+      guardByText(x, segments[i].text, all);
+      if (!x.actors.length && !x.fx && !x.place.startsWith("aerial")) by.delete(i);
+    }
+    const rows = segments.map((s, i) => `[${i}] LINE: ${s.text}\n    PICTURE: ${JSON.stringify(by.get(i) ?? null)}`).join("\n");
+    const res = await generateStructured({
+      schema: ReviewSchema,
+      system: `${REVIEW}\n${SYSTEM}`,
+      user: `Case title: ${idea.title}\n\n${rows}`,
+      temperature: 0.2,
+      maxRetries: 1,
+    });
+    let n = 0;
+    for (const v of res.verdicts) {
+      const i = Math.round(v.i);
+      const fix = v.fix;
+      if (!fix || (v.match && by.get(i)) || i < 0 || i >= segments.length) continue;
+      if (!fix.actors.length && !fix.place.startsWith("aerial") && !fix.fx) continue;
+      console.log(`   🔎 ${i}번: 말 '${v.says}' ↔ 그림 '${v.shows}' → ${fix.place}, ${fix.actors.map((a) => `${a.role} ${a.pose}`).join("+")}`);
+      by.set(i, { i, ...fix });
+      n++;
+    }
+    console.log(`   🔎 그림·내용 대조: ${n}컷 고침`);
+    return [...by.values()];
+  } catch (e) {
+    console.warn(`   ⚠️ 그림·내용 대조 건너뜀: ${e instanceof Error ? e.message : e}`);
+    return shots;
+  }
+}
 
 export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): Promise<number> {
   const lines = segments.map((s, i) => `[${i}] (scene ${s.sceneIndex ?? i}, ${s.emphasis}) ${s.text}`).join("\n");
@@ -73,19 +131,15 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     maxRetries: 2,
   });
   const snowy = hasSnow(`${idea.title} ${segments.map((s) => s.text).join(" ")}`);
+  const allText = segments.map((q) => q.text).join(" ");
   const byIndex = new Map<number, ToonSpec>();
-  for (const shot of res.shots) {
+  for (const shot of await reviewMatch(res.shots, segments, idea)) {
     const i = Math.round(shot.i);
     if (i < 0 || i >= segments.length || byIndex.has(i)) continue;
     if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
-    // 물음표는 정말 묻는 문장에만
-    if (!/[?？]|까요|을까|일까/.test(segments[i].text)) shot.props = shot.props?.filter((p) => p.kind !== "question");
-    // 돈자루는 돈·금품·우편물 이야기에만(폭발물 문장에 £ 자루가 나온 일)
-    if (!/돈|현금|지폐|금괴|금화|보석|몸값|거액|우편|파운드|달러|상금|훔/.test(segments[i].text)) shot.props = shot.props?.filter((p) => p.kind !== "moneybags");
-    // 무겁고 위험한 문장에서 웃지 않게
-    if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁/.test(segments[i].text)) for (const a of shot.actors) if (a.face === "happy") a.face = "neutral";
     const spec = sanitizeToon(shot);
-    if (!spec.actors.length && !(spec.props ?? []).length && !spec.fx && !spec.place.startsWith("aerial")) continue;
+    guardByText(spec, segments[i].text, allText);
+    if (!spec.actors.length && !spec.fx && !spec.place.startsWith("aerial")) continue;
     byIndex.set(i, spec);
   }
   // 절반도 못 채웠으면 설계가 실패한 것 — 사진으로 돌아가게 한다
@@ -100,8 +154,8 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
   segments.forEach((seg, i) => {
     let spec = byIndex.get(i);
     if (!spec && prev) {
-      // 빠진 컷: 앞 컷의 장소에서 탐정이 생각하는 그림으로 메운다
-      spec = { place: prev.place, actors: [{ role: "detective", x: 0.3, pose: "think", face: "neutral" }], props: [{ kind: "question", x: 0.7 }] };
+      // 빠진 컷: 앞 컷의 장소와 사람을 그대로 이어 간다
+      spec = { place: prev.place, actors: prev.actors.length ? prev.actors.map((a) => ({ ...a, toX: undefined, pose: "think" as const })) : [{ role: "detective", x: 0.4, pose: "think" }], props: [] };
     }
     if (!spec) return;
     prev = spec;
@@ -126,6 +180,7 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     for (const s of segments) {
       if (!s.toon) continue;
       s.toon.old = true;
+
       if (s.toon.place === "city-day") s.toon.place = "plaza-day";
       if (s.toon.place === "street-night") s.toon.place = "plaza-night";
       for (const a of s.toon.actors) a.old = true;

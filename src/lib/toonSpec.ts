@@ -75,8 +75,8 @@ export interface ToonSpec {
   fx?: ToonFx;
   /** 1960년 이전 이야기(군중 옷·비행기) */
   old?: boolean;
-  /** 효과를 컷 시작하자마자(영상 첫 컷) */
-  quick?: boolean;
+  /** 영상 첫 컷: 앞 2초 동안 먼저 보여 줄 큰 장면(그 뒤 이 컷으로 넘어간다) */
+  lead?: ToonSpec;
 }
 
 export const isIndoor = (p: ToonPlace) => (TOON_INDOOR as readonly string[]).includes(p);
@@ -271,10 +271,53 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
 }
 type ToonCamName = (typeof TOON_CAMS)[number];
 
+/**
+ * 문장에 없는 사실을 그림이 지어내지 않게 막는다(결정적).
+ * all = 대본 전체. 재판 이야기가 없는데 법정이 나오거나, 군대 이야기가 아닌데 군인이 행진하는 일 등.
+ */
+const FX_WORDS: Partial<Record<ToonFx, RegExp>> = {
+  explosion: /폭발|폭탄이 터|터졌|터지|터뜨|폭파|폭격|포격|포탄|굉음/,
+  fire: /불길|화재|불타|불에|불이 (?:나|붙|번)|방화|타올|타버|화염|연기/,
+  storm: /폭풍|번개|천둥|벼락|비바람|악천후|태풍|허리케인|기상|날씨|거센 파도/,
+  rain: /비가|빗|장마|폭우|비바람|소나기|기상|날씨/,
+  fog: /안개|흐린|뿌연|은밀|몰래|기상|날씨/,
+};
+/** 떠 있는 그림은 문장에 그 물건 이야기가 있을 때만 */
+const PROP_WORDS: Partial<Record<ToonPropKind, RegExp>> = {
+  gears: /장치|기계|시계|시한|톱니|엔진|부품|발명|설계/,
+  clock: /시각|시간|\d+\s?시|\d+\s?분|자정|새벽|예정|순간|동안|늦|일찍/,
+  document: /문서|서류|편지|기록|보고|진술|요구|조건|신문|기사|계획|작전|조사|일기|쪽지|메모|논문|증거|명단|지도|서명|협정|계약/,
+  medal: /훈장|메달|영웅|공로|명예|용기|기리|기억|수여|표창|상을/,
+  magnifier: /조사|수사|단서|증거|추적|찾|밝혀|분석|감식|발견|살펴/,
+  pillar: /기둥|벽/,
+  question: /[?？]|까요|을까|일까/,
+  moneybags: /돈|현금|지폐|금괴|금화|보석|몸값|거액|우편|파운드|달러|상금|훔/,
+};
+type Guarded = { place: ToonPlace; crowd?: string; fx?: string; actors: Array<{ role: ToonRole; pose: ToonPose; face?: ToonFace; toX?: number }>; props?: Array<{ kind: ToonPropKind }> };
+export function guardByText(s: Guarded, text: string, all: string): void {
+  const need = s.fx ? FX_WORDS[s.fx as ToonFx] : undefined;
+  if (need && !need.test(text)) s.fx = undefined;
+  s.props = (s.props ?? []).filter((p) => PROP_WORDS[p.kind]?.test(text) ?? true);
+  if (/체포|붙잡|검거|연행|추궁/.test(text)) for (const a of s.actors) if ((a.role === "police" || a.role === "detective") && a.pose === "stand") a.pose = "point";
+  // 파고 뚫고 깎는 문장인데 가만히 서 있으면 일하는 동작으로
+  if (/파내|파냈|파기|구멍|뚫|깎|땅굴|파고/.test(text)) for (const a of s.actors.slice(0, 1)) if (a.toX === undefined && (a.pose === "stand" || a.pose === "think")) a.pose = "work";
+  if (s.place === "court" && !/재판|법정|판결|선고|판사|기소|배심|공판|무죄|유죄/.test(all)) {
+    s.place = "office";
+    if (s.crowd === "audience") s.crowd = undefined;
+    for (const a of s.actors) {
+      if (a.role === "judge") a.role = "detective";
+      if (a.pose === "speech") a.pose = "talk";
+    }
+  }
+  if (s.crowd === "march" && !/군|병사|부대|전쟁|전투|행진|진격|특공|침공|점령/.test(text)) s.crowd = "onlookers";
+  if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁/.test(text)) for (const a of s.actors) if (a.face === "happy") a.face = "neutral";
+}
+
 /** 연출 전에 장면 내용을 다듬는다(1/1 전체 영상을 보고 고친 것들) */
 function tidyScenes(specs: Array<ToonSpec | undefined>): void {
   let lastOverlay = -9;
   let blown = false;
+  let pillarAt: ToonPlace | undefined;
   let first = true;
   // 첫 5초: 첫 컷이 밋밋하면 이야기에서 가장 큰 장면(폭발·불·폭풍·행진·대피)을 먼저 보여 준다
   const head = specs[0];
@@ -285,7 +328,9 @@ function tidyScenes(specs: Array<ToonSpec | undefined>): void {
       const copy = JSON.parse(JSON.stringify(best)) as ToonSpec;
       // 뒤에서 다시 나올 때 똑같아 보이지 않게 밤의 빈 홀로
       if (copy.place === "hall") copy.place = "hall-night";
-      specs[0] = Object.assign(head, { place: copy.place, actors: copy.actors, props: copy.props, crowd: copy.crowd, fx: copy.fx, flip: true, quick: true });
+      if (copy.place.startsWith("airfield") && copy.fx === "storm") copy.place = "airfield-night";
+      copy.props = (copy.props ?? []).filter((p) => !OVERLAY_PROPS.includes(p.kind));
+      head.lead = { ...copy, lead: undefined, flip: true, shot: "epic", cam: copy.fx === "explosion" ? "push" : "dolly" };
     }
   }
   specs.forEach((s, i) => {
@@ -337,9 +382,16 @@ function tidyScenes(specs: Array<ToonSpec | undefined>): void {
     });
     // 폭발이 지나간 홀은 그 뒤로 불이 꺼진 어두운 홀
     if (s.place === "hall" && blown) s.place = "hall-night";
-    if (s.fx === "explosion" && i > 0) blown = true;
+    if (s.fx === "explosion") blown = true;
     // 감시탑이 있는 곳은 탐조등이 이미 돈다
     if (s.fx === "searchlight" && (s.place === "camp-night" || s.place === "border-night")) s.fx = undefined;
+    // 같은 자리에서 이어 하는 일이면 앞에서 파던 기둥을 그대로(기둥이 갑자기 상자로 바뀌지 않게)
+    if (s.props.some((p) => p.kind === "pillar")) pillarAt = s.place;
+    else if (pillarAt === s.place && s.actors.length === 1 && s.actors[0].pose === "work") {
+      s.actors[0].x = 0.33;
+      s.actors[0].toX = undefined;
+      s.props = [...s.props.filter((p) => p.kind === "gears"), { kind: "pillar", x: 0.61 }];
+    }
     // 허공에 망치질하지 않게 작업할 상자를 앞에 둔다
     const w = s.actors.find((a) => a.pose === "work");
     if (w && !s.props.some((p) => p.kind === "pillar")) {

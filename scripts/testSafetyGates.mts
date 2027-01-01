@@ -25,7 +25,7 @@ import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
 import { stripItemTag } from "../src/lib/factcheck.js";
-import { directShots, sanitizeToon, type ToonSpec } from "../src/lib/toonSpec.js";
+import { directShots, guardByText, sanitizeToon, type ToonSpec } from "../src/lib/toonSpec.js";
 import { structureIssues, dropKnownMonths } from "../src/assistants/structureEdit.js";
 
 let failed = 0;
@@ -307,7 +307,16 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("만화: 폭발 장면에는 사람이 없다", boom.actors.length === 0 && !boom.crowd);
   const v = [S({ place: "room" }), S({}), S({}), { ...boom }, S({}), S({ place: "aerial-day", crowd: "march" }), S({ place: "aerial-day", props: [{ kind: "clock", x: 0.7 }] }), S({ place: "aerial-day", props: [{ kind: "clock", x: 0.7 }] })];
   directShots(v);
-  check("만화: 밋밋한 첫 컷은 가장 큰 장면으로", v[0].fx === "explosion" && v[0].actors.length === 0);
+  check("만화: 밋밋한 첫 컷은 가장 큰 장면으로", v[0].lead?.fx === "explosion" && v[0].lead.actors.length === 0 && v[0].actors.length === 1);
+  const c = S({ place: "court", crowd: "audience" });
+  guardByText(c, "끝까지 혼자 한 일이라고 했죠.", "그는 체포되어 심문을 받았어요.");
+  check("만화: 재판 이야기가 없으면 법정을 그리지 않는다", c.place === "office" && !c.crowd);
+  const g = S({ fx: "explosion", props: [{ kind: "pillar", x: 0.6 }, { kind: "gears", x: 0.7 }] });
+  guardByText(g, "대담한 총격전이 끝났어요.", "");
+  check("만화: 말에 없는 폭발·물건은 그리지 않는다", !g.fx && g.props!.length === 0);
+  const d = S({});
+  guardByText(d, "몇 달 동안 구멍을 넓혀갔죠.", "");
+  check("만화: 구멍 파는 문장엔 일하는 동작", d.actors[0].pose === "work");
   check("만화: 폭발 뒤의 홀은 어둡다", v[4].place === "hall-night");
   check("만화: 하늘에서 본 도시에 사람·군중 없음", !v[5].crowd && v[5].actors.length === 0);
   check("만화: 떠 있는 그림은 연속으로 안 나온다", v[6].props!.length + v[7].props!.length === 1);
