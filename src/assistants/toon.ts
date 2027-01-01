@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
-import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, isAsiaStory, asiaPlace, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
+import { ToonLlmSchema, sanitizeToon, hasSnow, directShots, guardByText, shipScene, hasPicture, isAsiaStory, asiaPlace, OVERLAY_PROPS, TOON_CROWDS, TOON_FX, TOON_OBJECTS, TOON_OUTDOOR, TOON_INDOOR, TOON_ROLES, TOON_POSES, TOON_FACES, TOON_PROPS, type ToonLlmShot, type ToonSpec } from "../lib/toonSpec.js";
 import { findVote } from "../lib/vote.js";
 import type { NarratedSegment, StoryIdea } from "../types.js";
 
@@ -59,6 +59,7 @@ const SYSTEM = [
   "- A line about people who died: one person in mourn pose with a sad face (a woman, elder or man — never the person who caused the deaths) and crowd onlookers, at the place where it happened. Never a question mark.",
   "- Keep the place where the story is at that moment. Do not jump to mountains, sea or desert unless the line says so.",
   "- court only when the story has a trial. Questioning by police happens in an office.",
+  "- When the line is about an empty ship, an abandoned house or a train itself, or says nobody was there, leave actors empty and show only the ship, house or train.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
   "- A closing line (thanks, like, follow): one friendly character in wave pose with happy face.",
@@ -93,7 +94,7 @@ async function reviewMatch(shots: ToonLlmShot[], segments: NarratedSegment[], id
     for (const [i, x] of by) {
       if (!segments[i]) continue;
       guardByText(x, segments[i].text, all);
-      if (!x.actors.length && !x.fx && !x.place.startsWith("aerial")) by.delete(i);
+      if (!hasPicture(x)) by.delete(i);
     }
     const rows = segments.map((s, i) => `[${i}] LINE: ${s.text}\n    PICTURE: ${JSON.stringify(by.get(i) ?? null)}`).join("\n");
     const res = await generateStructured({
@@ -108,7 +109,7 @@ async function reviewMatch(shots: ToonLlmShot[], segments: NarratedSegment[], id
       const i = Math.round(v.i);
       const fix = v.fix;
       if (!fix || (v.match && by.get(i)) || i < 0 || i >= segments.length) continue;
-      if (!fix.actors.length && !fix.place.startsWith("aerial") && !fix.fx) continue;
+      if (!hasPicture(fix)) continue;
       console.log(`   🔎 ${i}번: 말 '${v.says}' ↔ 그림 '${v.shows}' → ${fix.place}, ${fix.actors.map((a) => `${a.role} ${a.pose}`).join("+")}`);
       by.set(i, { i, ...fix });
       n++;
@@ -139,8 +140,15 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
     const spec = sanitizeToon(shot);
     guardByText(spec, segments[i].text, allText);
-    if (!spec.actors.length && !spec.fx && !spec.place.startsWith("aerial")) continue;
+    shipScene(spec, segments[i].text, allText);
+    if (!hasPicture(spec)) continue;
     byIndex.set(i, spec);
+  }
+  // 첫 컷 설계가 빠지면 영상이 사진으로 시작한다(1/2 예행연습) — 가장 가까운 컷의 장소로 시작
+  if (!byIndex.has(0) && byIndex.size) {
+    const first = structuredClone(byIndex.get(Math.min(...byIndex.keys()))!);
+    shipScene(first, segments[0].text, allText);
+    byIndex.set(0, first);
   }
   // 절반도 못 채웠으면 설계가 실패한 것 — 사진으로 돌아가게 한다
   if (byIndex.size < Math.ceil(segments.length * 0.6)) {

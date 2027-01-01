@@ -48,7 +48,7 @@ const OUT_PAL: Partial<Record<ToonPlace, { sky: string[]; far: string; mid: stri
   battlefield: { sky: ["#3a3444", "#8a6258", "#e09a5c"], far: "#7a5e58", mid: "#5a4644", near: "#443436", ground: ["#8a6c52", "#3a2c26"] },
 };
 
-const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
+const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam; sea?: ToonSpec["sea"] }> = ({ place, f, cam, sea: seaMode }) => {
   const night = place === "rail-night" || place === "street-night" || place === "forest-night" || place === "sea-night" || place === "camp-night" || place === "border-night" || place === "airfield-night";
   const dusk = place === "farm-dusk";
   const urban = place === "street-night" || place === "city-day";
@@ -150,7 +150,7 @@ const Outdoor: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f
       )}
       {/* 땅: 소실점으로 모이는 바닥 */}
       <rect y={HZ + 18} width={W} height={H - HZ} fill={`url(#tn-gr-${place})`} />
-      <GroundTex place={place} f={f} cam={cam} />
+      <GroundTex place={place} f={f} cam={cam} sea={seaMode} />
       <Scenery place={place} f={f} cam={cam} />
       <rect y={HZ - 30} width={W} height={150} fill={`url(#tn-haze-${place})`} opacity={0.6} />
     </g>
@@ -328,7 +328,7 @@ const SOFT_GROUND: Partial<Record<ToonPlace, { stripe: string; o: number; tuft?:
   "airfield-night": { stripe: "#05070f", o: 0.16 },
 };
 
-const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place, f, cam }) => {
+const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam; sea?: ToonSpec["sea"] }> = ({ place, f, cam, sea }) => {
   const bottomS = (H - HZ) / NEAR;
   const fan = (n: number, gap: number, fill: string, o: number) =>
     Array.from({ length: n }, (_, j) => {
@@ -384,7 +384,8 @@ const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place,
   }
   if (isSea(place)) {
     const nightSea = place === "sea-night";
-    const shore = yOf(0.62);
+    const open = sea === "open";
+    const shore = open ? H : yOf(0.62);
     const Lb = LIGHTS[place].bloom;
     return (
       <g>
@@ -397,19 +398,47 @@ const GroundTex: React.FC<{ place: ToonPlace; f: number; cam: Cam }> = ({ place,
         <rect y={HZ + 14} width={W} height={shore - HZ - 14} fill={`url(#tn-sea-${place})`} />
         {Lb ? <rect x={Lb.x - 70 - cam.x * 0.03} y={HZ + 14} width={140} height={shore - HZ - 14} fill={nightSea ? "#fdf6d8" : "#fffbe0"} opacity={0.3} filter="url(#tn-b8)" /> : null}
         {/* 물결: 멀수록 잘게 */}
-        {Array.from({ length: 46 }, (_, i) => {
-          const z = 0.66 + rnd(i, 85) * 4;
+        {Array.from({ length: open ? 90 : 46 }, (_, i) => {
+          const z = open ? -0.45 + rnd(i, 85) ** 2 * 5 : 0.66 + rnd(i, 85) * 4;
           const [x, y] = proj((rnd(i, 86) - 0.5) * 5200 + Math.sin(f / 30 + i) * 60, z, cam);
           const s = sOf(z);
           return <path key={i} d={`M${x - 60 * s},${y} q${30 * s},${-12 * s} ${60 * s},0 q${30 * s},${12 * s} ${60 * s},0`} fill="none" stroke="#fff" strokeWidth={Math.max(1.5, 5 * s)} opacity={0.28 + 0.2 * Math.sin(f / 12 + i)} strokeLinecap="round" />;
         })}
+        {/* 먼바다: 앞쪽으로 겹겹이 너울 */}
+        {open
+          ? [1.1, 0.5, 0.1, -0.2, -0.42].map((z, k) => {
+              const y = yOf(z);
+              const s = sOf(z);
+              const d = Array.from({ length: 30 }, (_, i) => `L${i * 42 - 60},${(y + Math.sin(i * (0.55 - k * 0.06) + f / (20 + k * 3) + k * 2) * 15 * s).toFixed(1)}`).join(" ");
+              return <path key={`sw${k}`} d={`M-60,${H} ${d} L${W + 160},${H} Z`} fill={nightSea ? "#060c2a" : "#124f86"} opacity={0.17} />;
+            })
+          : null}
+        {sea === "deck" ? (
+          <g>
+            {/* 갑판: 나무 바닥 + 난간 */}
+            <rect y={shore - 6} width={W} height={H - shore + 6} fill={nightSea ? "#3d3446" : "#a9784a"} />
+            {fan(30, 130, nightSea ? "#1e1a2c" : "#6e4826", 0.34)}
+            <rect y={shore - 10} width={W} height={20} fill={nightSea ? "#565a78" : "#f1ece0"} stroke={INK} strokeWidth={5} />
+            {[-185, -95].map((dy) => <rect key={dy} y={shore + dy} width={W} height={16} fill={nightSea ? "#6b7090" : "#f7f4ec"} stroke={INK} strokeWidth={4} />)}
+            {Array.from({ length: 9 }, (_, i) => {
+              const x = ((i * 160 - cam.x * 0.5 + 200) % 1440) - 160;
+              return <rect key={i} x={x} y={shore - 195} width={18} height={190} fill={nightSea ? "#6b7090" : "#f7f4ec"} stroke={INK} strokeWidth={4} />;
+            })}
+            {/* 구명 튜브 */}
+            <g transform={`translate(${820 - cam.x * 0.5},${shore - 100})`}>
+              <circle r={52} fill="none" stroke={INK} strokeWidth={36} />
+              <circle r={52} fill="none" stroke="#f4f4f0" strokeWidth={26} />
+              <circle r={52} fill="none" stroke="#d8452f" strokeWidth={26} strokeDasharray="41 41" />
+            </g>
+          </g>
+        ) : null}
         {/* 물가 거품 */}
-        <path
+        {sea ? null : <path
           d={`M-40,${shore} ${Array.from({ length: 13 }, (_, i) => `Q${i * 100 + 10},${shore + (i % 2 ? 16 : -6) + Math.sin(f / 18 + i) * 7} ${i * 100 + 60},${shore + 6}`).join(" ")} L${W + 40},${shore + 40} L-40,${shore + 40} Z`}
           fill="#fff"
           opacity={0.6}
-        />
-        {fan(26, 150, nightSea ? "#000" : "#8a6a3a", 0.12)}
+        />}
+        {sea ? null : fan(26, 150, nightSea ? "#000" : "#8a6a3a", 0.12)}
       </g>
     );
   }
@@ -1989,7 +2018,7 @@ const ToonShotView: React.FC<{ spec: ToonSpec; f: number; frames: number }> = ({
     <AbsoluteFill style={{ backgroundColor: "#070912", overflow: "hidden" }}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${zoom.toFixed(4)})`, transformOrigin: "0 0" }}>
         <Defs />
-        <g transform={flip ? `translate(${W},0) scale(-1,1)` : undefined}>{set ? set.base : <Outdoor place={spec.place} f={f} cam={bgCam} />}</g>
+        <g transform={flip ? `translate(${W},0) scale(-1,1)` : undefined}>{set ? set.base : <Outdoor place={spec.place} f={f} cam={bgCam} sea={spec.sea} />}</g>
         {shown.map((it) => it.el)}
         <Atmos place={spec.place} f={f} cam={cam} L={L} />
         {/* 색 보정: 위는 차갑게·어둡게, 아래는 살짝 따뜻하게 */}
@@ -2002,7 +2031,7 @@ const ToonShotView: React.FC<{ spec: ToonSpec; f: number; frames: number }> = ({
         </defs>
         <rect width={W} height={H} fill={`url(#tn-grade-${spec.place})`} />
         {aerial ? null : <rect y={1080} width={W} height={H - 1080} fill="url(#tn-floorshade)" />}
-        {set || crowded || shot === "close" ? null : <Foreground place={spec.place} f={f} cam={cam} />}
+        {set || crowded || spec.sea || shot === "close" ? null : <Foreground place={spec.place} f={f} cam={cam} />}
       </svg>
       {/* 화면에 붙어 있는 것: 효과·떠 있는 소품(카메라가 움직여도 크기 그대로) */}
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>

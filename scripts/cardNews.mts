@@ -45,7 +45,7 @@ else {
   const total = texts.length;
   // 표지 그림을 못 받았거나 사람도 사건도 없는 풍경이면 본문에서 가장 움직임이 큰 장면을 쓴다(빈 표지 방지)
   const busy = (s: (typeof segs)[number]) => (s.toon?.fx ? 3 : 0) + (s.toon?.actors.some((a) => a.pose === "rescue" || a.pose === "run") ? 2 : 0) + (s.toon?.crowd ? 1 : 0);
-  if (!segs[0].toon || (!segs[0].toon.actors.length && !segs[0].toon.fx)) segs[0].toon = structuredClone([...segs.slice(1)].sort((a, b) => busy(b) - busy(a))[0].toon);
+  if (!segs[0].toon || segs[0].toon.place.startsWith("aerial")) segs[0].toon = structuredClone([...segs.slice(1)].filter((x) => x.toon).sort((a, b) => busy(b) - busy(a))[0]?.toon);
   if (!segs[0].toon) throw new Error("표지 그림이 없음");
   cards = texts.map((_, i): CardProps => {
     const spec = segs[i].toon ?? null;

@@ -8,6 +8,7 @@
  * ③ 이력 병합(같은 날 쇼츠·롱폼 공존), 제목 검사, 챕터 타임스탬프, 설명란 해시태그 3개, 워크플로 동시성 그룹·크론
  * 실패가 하나라도 있으면 종료 코드 1.
  */
+import { shipScene, hasPicture, type ToonSpec } from "../src/lib/toonSpec.js";
 import { dropKnownCenturies } from "../src/lib/visual/gates.js";
 import { fixAllSaved } from "../src/lib/safeText.js";
 import { cardIssues } from "../src/assistants/cardNews.js";
@@ -349,5 +350,17 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
 }
 
 check("숫자: 원문에 1770년·18th 가 있으면 '18세기' 통과, 없으면 잡는다", dropKnownCenturies("18세기 기계", "built in 1770") === " 기계" && dropKnownCenturies("18세기", "18th century") === "" && dropKnownCenturies("17세기", "built in 1770") === "17세기");
+{
+  const all = "어선에서 선원들이 사라졌어요. 이 배는 유령선이었죠. 선장도 없었어요.";
+  const mk = (): ToonSpec => ({ place: "sea-day", actors: [{ role: "sailor", x: 0.5, pose: "stand" }], props: [] });
+  const gone = mk(), deck = mk(), land = mk();
+  shipScene(gone, "선원들은 전부 감쪽같이 사라졌어요.", all);
+  shipScene(deck, "배 안을 살펴보니 싸움 흔적은 없었어요.", all);
+  shipScene(land, "그는 바다를 바라봤어요.", "바닷가 마을 이야기예요.");
+  check("만화: 유령선 이야기의 '사라졌다'는 사람 없이 먼바다의 배만", !gone.actors.length && gone.sea === "open" && gone.props![0].kind === "ship" && hasPicture(gone));
+  check("만화: 배 안 조사는 갑판에서", deck.sea === "deck" && deck.actors.length === 1);
+  check("만화: 배 이야기가 아니면 배를 지어내지 않는다", !land.props!.length && !land.sea);
+}
+
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");
 process.exit(failed ? 1 : 0);

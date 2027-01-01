@@ -75,6 +75,8 @@ export interface ToonSpec {
   fx?: ToonFx;
   /** 1960년 이전 이야기(군중 옷·비행기) */
   old?: boolean;
+  /** 바다 장면의 발밑: 없으면 물가 모래, open = 사방이 물(먼바다), deck = 배 갑판 위 */
+  sea?: "open" | "deck";
   /** 영상 첫 컷: 앞 2초 동안 먼저 보여 줄 큰 장면(그 뒤 이 컷으로 넘어간다) */
   lead?: ToonSpec;
 }
@@ -241,8 +243,9 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
       s.shot = "epic";
       s.cam = "dolly";
     } else if (!s.actors.length) {
-      s.shot = "epic";
-      s.cam = s.fx === "explosion" ? "push" : "dolly";
+      const calm = !s.fx && prev && !prev.actors.length;
+      s.shot = calm && prev?.shot === "epic" ? "wide" : "epic";
+      s.cam = s.fx === "explosion" ? "push" : calm ? (prev?.cam === "push" ? soft : "push") : "dolly";
     } else if (fresh && grand && a.pose !== "work") {
       const k = opens++ % 3;
       const plaza = s.place === "plaza-day" || s.place === "plaza-night";
@@ -264,9 +267,24 @@ export function directShots(specs: Array<ToonSpec | undefined>): void {
       s.shot = shot;
       s.cam = shot === "wide" ? (grand ? (run % 2 ? "reveal" : "dolly") : "push") : shot === "close" ? "push" : soft;
     }
+    // 사람 뒤의 배가 화면 밖으로 밀려나지 않게
+    if (isSea(s.place) && s.shot === "close" && (s.props ?? []).some((p) => p.kind === "ship" || p.kind === "boat")) s.shot = prev?.shot === "medium" ? "wide" : "medium";
     // 떠 있는 물건은 얼굴 가까이 잡으면 얼굴을 덮는다
     if (overlay && s.shot === "close") s.shot = "medium";
     prev = s;
+  }
+  // 먼바다의 배: 가까이 → 아주 멀리 작게 → 중간을 돌려 같은 그림이 이어지지 않게, 한 번씩 반대쪽에서
+  let sail = 0;
+  for (const s of specs) {
+    if (s?.sea !== "open") continue;
+    const ship = (s.props ?? []).find((p) => p.kind === "ship" || p.kind === "boat");
+    if (!ship) continue;
+    const k = sail++ % 4;
+    ship.z = [1.15, 4.2, 0.3, 2][k];
+    if (ship.toX === undefined) ship.x = [0.5, 0.62, 0.42, 0.4][k];
+    s.flip = k % 2 === 1;
+    s.shot = "epic";
+    s.cam = k === 2 ? "left" : k === 1 ? "push" : k === 0 ? "dolly" : "reveal";
   }
 }
 type ToonCamName = (typeof TOON_CAMS)[number];
@@ -306,6 +324,38 @@ export function asiaPlace(s: Pick<ToonSpec, "place" | "props">, firstYear = 2000
   const swap: Partial<Record<ToonPlace, ToonPlace>> = { "plaza-day": day, "plaza-night": night, "aerial-day": day, "aerial-night": night, "city-day": day, "street-night": night };
   s.place = swap[s.place] ?? s.place;
   s.props = s.props?.filter((p) => p.kind !== "statue");
+}
+
+/** 사람이 없어도 그 자체로 장면이 되는 큰 것(빈 배·기차·집). 이것만 있는 컷을 '빈 그림'으로 버리면 안 된다 */
+const BIG_PROPS: readonly ToonPropKind[] = ["ship", "boat", "train", "plane", "house", "lighthouse"];
+export const hasPicture = (s: { place: ToonPlace; fx?: string; actors: unknown[]; props?: Array<{ kind: ToonPropKind }> }) =>
+  s.actors.length > 0 || !!(s.fx && s.fx !== "none") || s.place.startsWith("aerial") || (s.props ?? []).some((p) => BIG_PROPS.includes(p.kind));
+
+const SHIP_WORDS = /어선|선박|유령선|여객선|화물선|범선|군함|표류선|요트|선원|선장|갑판|돛대|출항|항해/g;
+/** 배 이야기인가(배 낱말이 3번 이상) */
+export const isShipStory = (all: string) => (all.match(SHIP_WORDS) ?? []).length >= 3;
+/**
+ * 배 이야기의 바다 장면에는 배가 보여야 한다(1/2 예행연습: 유령선 편 25컷에 배가 한 번도 안 나오고 빈 바닷가에 사람만 서 있었음).
+ * 아무도 없었다·사라졌다는 문장과 배 자체를 말하는 문장은 사람 없이 배만 보여 준다.
+ */
+export function shipScene(s: ToonSpec, text: string, all: string): void {
+  if (!isShipStory(all)) return;
+  if (!isSea(s.place) && /항구|부두|예인|갑판|배 안|선내|배에 (?:올|탔|오)|배를 (?:올|타)/.test(text)) { s.place = "sea-day"; s.crowd = undefined; }
+  if (!isSea(s.place) || s.fx === "explosion") return;
+  const props = (s.props ?? []).filter((p) => p.kind !== "crate");
+  let ship = props.find((p) => p.kind === "ship" || p.kind === "boat");
+  if (!ship) { ship = { kind: "ship", x: 0.55 }; props.unshift(ship); }
+  const deck = /배 안|선내|갑판|창고|소지품|식량|연료|올라탔|올라타|승선|키마저|조타|싸움|선실|배를 뒤|배를 수색/.test(text);
+  const empty = /아무도|한 명도 (?:없|안|보이)|사람이 없|사람은 없|텅 비|증발|감쪽같이|사라졌|사라진|흔적도 없/.test(text);
+  const aboutShip = /(?:이|그) 배|배의 이름|배가|배는|어선|유령선|표류|엔진|모터|출발한|출항|항해/.test(text) && !/경찰|해경|수사|선장|기관장|조사/.test(text);
+  const searchSea = /해리|바다를 뒤|해역|수색(?!.*배 안)/.test(text) && !deck;
+  if (empty || aboutShip || searchSea) s.actors = [];
+  // 사람이 배 위에서 하는 일은 갑판에서, 배만 보이는 컷은 먼바다에서
+  if (s.actors.length && deck) { s.sea = "deck"; s.props = props.filter((p) => p !== ship).slice(0, 2); return; }
+  if (!s.actors.length) s.sea = "open";
+  if (!s.actors.length) { ship.x = /모터|움직|출항|항해|출발|떠났|표류|예인/.test(text) ? 0.3 : 0.5; ship.toX = ship.x < 0.5 ? 0.66 : undefined; }
+  else if (s.actors.length === 1 && s.actors[0].toX === undefined) { s.actors[0].x = 0.26; ship.x = 0.66; ship.toX = undefined; }
+  s.props = (s.actors.length ? props : props.filter((p) => !OVERLAY_PROPS.includes(p.kind))).slice(0, 3);
 }
 
 export function guardByText(s: Guarded, text: string, all: string): void {
