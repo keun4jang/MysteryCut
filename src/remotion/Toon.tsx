@@ -17,7 +17,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, Easing } fr
 import OBJECTS from "./assets/toonObjects.json";
 import { buildSet, outdoorItems } from "./ToonCity.js";
 import { cz } from "./ToonHall.js";
-import { crowdItems, fxItems, FxOverlay, shakeOf } from "./ToonFx.js";
+import { crowdItems, fxItems, FxOverlay, shakeOf, BOOM_AT } from "./ToonFx.js";
 import { isIndoor, isSea, OVERLAY_PROPS, type ToonPlace, type ToonRole, type ToonActor, type ToonPropKind, type ToonProp, type ToonSpec } from "../lib/toonSpec.js";
 export type { ToonSpec } from "../lib/toonSpec.js";
 
@@ -1889,7 +1889,8 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
     zoom = Math.max(zoom, lerp(1.5, 1.16, e));
     focusY = lerp(160, 790, swoop);
   }
-  const [jx, jy] = shakeOf(spec.fx, f, total);
+  const fxTotal = spec.quick && spec.fx === "explosion" ? total * 0.3 : total;
+  const [jx, jy] = shakeOf(spec.fx, f, fxTotal);
   if (spec.fx === "explosion") zoom = Math.max(zoom, 1.06);
 
   const side = mode === "left" ? -1 : mode === "right" ? 1 : 0.35;
@@ -1914,6 +1915,8 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
   const crowded = !!spec.crowd;
   [...(set?.items ?? []), ...outdoorItems(spec.place, f, bgCam, !!spec.old)].forEach((it, n) => {
     // 청중이 찬 홀에서는 탁자를 빼 사람이 잘 보이게
+    // 폭발이 지나가면 탁자·등은 날아가고 없다
+    if (spec.fx === "explosion" && f > fxTotal * BOOM_AT + 5 && /^(fu|l\d)/.test(String((it.el as React.ReactElement).key))) return;
     const hasPillar = (spec.props ?? []).some((pr) => pr.kind === "pillar");
     if ((crowded || hasPillar) && (spec.place === "hall" || spec.place === "hall-night") && String((it.el as React.ReactElement).key).startsWith("fu")) return;
     items.push({ z: it.z, el: mirror(it.el, `m${n}`) });
@@ -1944,7 +1947,7 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
       }),
     );
   }
-  items.push(...fxItems(spec.fx, f, total, cam));
+  items.push(...fxItems(spec.fx, f, fxTotal, cam));
   const shown = items.filter((it) => it.z - camZ > -0.5).sort((a, b) => b.z - a.z);
   const mag = (spec.props ?? []).filter((pr) => OVERLAY_PROPS.includes(pr.kind));
 
@@ -1993,7 +1996,7 @@ export const ToonScene: React.FC<{ spec: ToonSpec; sceneOffset: number; sceneFra
       </svg>
       {/* 화면에 붙어 있는 것: 효과·떠 있는 소품(카메라가 움직여도 크기 그대로) */}
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
-        <FxOverlay fx={spec.fx} f={f} total={total} />
+        <FxOverlay fx={spec.fx} f={f} total={fxTotal} />
         {mag.map((pr, i) => (
           <Prop key={`m${i}`} p={pr} f={f} total={total} cam={cam} L={L} />
         ))}

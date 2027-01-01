@@ -55,7 +55,7 @@ const SYSTEM = [
   "- Match the era and setting of the case. If nothing fits exactly, choose the closest place.",
   "- Keep the time of day consistent: events of one night stay in night places (rail-night, street-night, plaza-night, aerial-night, hall-night, camp-night, border-night, forest-night, sea-night, room) until the narration moves to another day.",
   "- NEVER show violence, weapons, injuries, bodies or a person being harmed. For a death, disappearance or attack show the aftermath instead: an investigator (detective, police) with magnifier or footprints, an empty place with a shadow, worried relatives (sad or scared face), or a question mark.",
-  "- A line about people who died: one person in mourn pose with a sad face and crowd onlookers, at the place where it happened. Never a question mark.",
+  "- A line about people who died: one person in mourn pose with a sad face (a woman, elder or man — never the person who caused the deaths) and crowd onlookers, at the place where it happened. Never a question mark.",
   "- Keep the place where the story is at that moment. Do not jump to mountains, sea or desert unless the line says so.",
   "- Do not draw a victim as a target. Victims may appear only before the event in a neutral pose, or not at all.",
   "- A line that asks the viewer a question or gives numbered choices: a detective in think pose with the question prop.",
@@ -80,6 +80,10 @@ export async function attachToon(segments: NarratedSegment[], idea: StoryIdea): 
     if (shot.place === "snow-mountain" && !snowy) shot.place = "mountain-day";
     // 물음표는 정말 묻는 문장에만
     if (!/[?？]|까요|을까|일까/.test(segments[i].text)) shot.props = shot.props?.filter((p) => p.kind !== "question");
+    // 돈자루는 돈·금품·우편물 이야기에만(폭발물 문장에 £ 자루가 나온 일)
+    if (!/돈|현금|지폐|금괴|금화|보석|몸값|거액|우편|파운드|달러|상금|훔/.test(segments[i].text)) shot.props = shot.props?.filter((p) => p.kind !== "moneybags");
+    // 무겁고 위험한 문장에서 웃지 않게
+    if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁/.test(segments[i].text)) for (const a of shot.actors) if (a.face === "happy") a.face = "neutral";
     const spec = sanitizeToon(shot);
     if (!spec.actors.length && !(spec.props ?? []).length && !spec.fx && !spec.place.startsWith("aerial")) continue;
     byIndex.set(i, spec);

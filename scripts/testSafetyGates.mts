@@ -25,6 +25,7 @@ import { PERSON_RE, MODERN_RE, MARKED_RE } from "../src/assistants/broll.js";
 import { LEGACY_CUTOFF } from "./legacyGuard.mjs";
 import { mergePosts } from "./historyMerge.mjs";
 import { stripItemTag } from "../src/lib/factcheck.js";
+import { directShots, sanitizeToon, type ToonSpec } from "../src/lib/toonSpec.js";
 import { structureIssues, dropKnownMonths } from "../src/assistants/structureEdit.js";
 
 let failed = 0;
@@ -298,6 +299,18 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("사실 교정문의 줄 표시 제거", stripItemTag("[s20/en] 인질을 구조했어요.") === "인질을 구조했어요." && stripItemTag("[단독] 기사") === "[단독] 기사");
   check("영어 달 이름 = N월", dropKnownMonths("1939년 11월 8일", "On 8 November 1939").trim() === "1939년  8일" && dropKnownMonths("5월", "he may go") === "5월");
   check("구성: 투표 없으면 불합격", structureIssues(ok.filter((x) => x !== vote)).some((x) => x.includes("1번")));
+}
+
+{
+  const S = (o: Partial<ToonSpec>): ToonSpec => ({ place: "hall", actors: [{ role: "man", x: 0.5, pose: "stand" }], props: [], ...o });
+  const boom = sanitizeToon({ i: 0, place: "hall", fx: "explosion", crowd: "audience", actors: [{ role: "man", x: 0.5, pose: "stand" }] });
+  check("만화: 폭발 장면에는 사람이 없다", boom.actors.length === 0 && !boom.crowd);
+  const v = [S({ place: "room" }), S({}), S({}), { ...boom }, S({}), S({ place: "aerial-day", crowd: "march" }), S({ place: "aerial-day", props: [{ kind: "clock", x: 0.7 }] }), S({ place: "aerial-day", props: [{ kind: "clock", x: 0.7 }] })];
+  directShots(v);
+  check("만화: 밋밋한 첫 컷은 가장 큰 장면으로", v[0].fx === "explosion" && v[0].actors.length === 0);
+  check("만화: 폭발 뒤의 홀은 어둡다", v[4].place === "hall-night");
+  check("만화: 하늘에서 본 도시에 사람·군중 없음", !v[5].crowd && v[5].actors.length === 0);
+  check("만화: 떠 있는 그림은 연속으로 안 나온다", v[6].props!.length + v[7].props!.length === 1);
 }
 
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");

@@ -75,6 +75,8 @@ export interface ToonSpec {
   fx?: ToonFx;
   /** 1960년 이전 이야기(군중 옷·비행기) */
   old?: boolean;
+  /** 효과를 컷 시작하자마자(영상 첫 컷) */
+  quick?: boolean;
 }
 
 export const isIndoor = (p: ToonPlace) => (TOON_INDOOR as readonly string[]).includes(p);
@@ -274,8 +276,43 @@ function tidyScenes(specs: Array<ToonSpec | undefined>): void {
   let lastOverlay = -9;
   let blown = false;
   let first = true;
+  // 첫 5초: 첫 컷이 밋밋하면 이야기에서 가장 큰 장면(폭발·불·폭풍·행진·대피)을 먼저 보여 준다
+  const head = specs[0];
+  const loud = (s: ToonSpec) => (s.fx === "explosion" ? 4 : s.fx === "fire" ? 3 : s.crowd === "panic" || s.crowd === "march" ? 2 : s.fx === "storm" ? 1 : 0);
+  if (head && !loud(head)) {
+    const best = specs.slice(2).reduce<ToonSpec | undefined>((b, s) => (s && loud(s) > (b ? loud(b) : 0) ? s : b), undefined);
+    if (best) {
+      const copy = JSON.parse(JSON.stringify(best)) as ToonSpec;
+      // 뒤에서 다시 나올 때 똑같아 보이지 않게 밤의 빈 홀로
+      if (copy.place === "hall") copy.place = "hall-night";
+      specs[0] = Object.assign(head, { place: copy.place, actors: copy.actors, props: copy.props, crowd: copy.crowd, fx: copy.fx, flip: true, quick: true });
+    }
+  }
   specs.forEach((s, i) => {
     if (!s) return;
+    // 비·폭풍인데 하늘이 맑지 않게
+    if (s.fx === "storm" || s.fx === "rain") {
+      const dark: Partial<Record<ToonPlace, ToonPlace>> = { "airfield-day": "airfield-night", "aerial-day": "aerial-night", "plaza-day": "plaza-night", "sea-day": "sea-night", "city-day": "street-night" };
+      s.place = dark[s.place] ?? s.place;
+    }
+    // 하늘에서 본 도시에는 땅 위의 것이 떠 보인다. 동상이 있으면 광장으로
+    if (AERIAL.includes(s.place)) {
+      if ((s.props ?? []).some((p) => p.kind === "statue")) s.place = "plaza-day";
+      else {
+        s.crowd = undefined;
+        s.props = (s.props ?? []).filter((p) => p.kind === "plane" || OVERLAY_PROPS.includes(p.kind));
+      }
+    }
+    // 연단이 사람을 가리지 않게 옆으로
+    const pod = (s.props ?? []).find((p) => p.kind === "podium");
+    if (pod && s.actors[0] && Math.abs(pod.x - (s.actors[0].toX ?? s.actors[0].x)) < 0.28) {
+      if (s.actors.length === 1 && s.actors[0].toX === undefined) s.actors[0].x = 0.34;
+      pod.x = 0.7;
+    }
+    const post = (s.props ?? []).some((p) => p.kind === "pillar");
+    // 기둥 장면에는 기둥이 주인공 — 톱니(시한장치)만 같이 띄운다
+    if (post) s.props = s.props!.filter((p) => !OVERLAY_PROPS.includes(p.kind) || p.kind === "gears");
+    if (s.place.startsWith("airfield")) s.props = (s.props ?? []).filter((p) => p.kind !== "plane");
     const isOver = (p: ToonProp) => OVERLAY_PROPS.includes(p.kind);
     const plaza = s.place === "plaza-day" || s.place === "plaza-night";
     // 첫 컷: 떠 있는 그림 없이, 주인공이 걸어 들어온다
@@ -300,7 +337,7 @@ function tidyScenes(specs: Array<ToonSpec | undefined>): void {
     });
     // 폭발이 지나간 홀은 그 뒤로 불이 꺼진 어두운 홀
     if (s.place === "hall" && blown) s.place = "hall-night";
-    if (s.fx === "explosion") blown = true;
+    if (s.fx === "explosion" && i > 0) blown = true;
     // 감시탑이 있는 곳은 탐조등이 이미 돈다
     if (s.fx === "searchlight" && (s.place === "camp-night" || s.place === "border-night")) s.fx = undefined;
     // 허공에 망치질하지 않게 작업할 상자를 앞에 둔다

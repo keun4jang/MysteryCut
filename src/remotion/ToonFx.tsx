@@ -187,10 +187,10 @@ export const fxItems = (fx: ToonFx | undefined, f: number, total: number, cam: C
                 const d = (d0 as number) * grow * (0.72 + rnd(i + n * 20, 6) * 0.5);
                 // 바깥 불부터 연기에 먹힌다(동그라미가 따로 떨어져 풍선처럼 보이지 않게 크기는 유지)
                 const r = (r0 as number) * grow * (0.75 + rnd(i + n * 20, 7) * 0.5);
-                return <circle key={`${n}${i}`} cx={Math.cos(a) * d} cy={Math.sin(a) * d - q * 4} r={r} fill={col as string} stroke={n === 0 ? INK : "none"} strokeWidth={14} opacity={interpolate(q, [9 + n * 2, 20 + n * 4], [1, 0], clamp)} filter={q > 10 ? "url(#tn-b18)" : undefined} />;
+                return <circle key={`${n}${i}`} cx={Math.cos(a) * d} cy={Math.sin(a) * d - q * 4} r={r} fill={col as string} stroke={n === 0 ? INK : "none"} strokeWidth={14} opacity={interpolate(q, [14 + n * 3, 27 + n * 5], [1, 0], clamp)} filter={q > 10 ? "url(#tn-b18)" : undefined} />;
               }),
             )}
-            <circle r={330 * grow} cy={-q * 4} fill="#fffbe6" opacity={interpolate(q, [5, 18], [1, 0], clamp)} filter="url(#tn-b18)" />
+            <circle r={330 * grow} cy={-q * 4} fill="#fffbe6" opacity={interpolate(q, [9, 24], [1, 0], clamp)} filter="url(#tn-b18)" />
             {/* 불이 꺼진 뒤 연기 속 잔불 */}
             {[-520, -120, 330, 640].map((x, i) => (
               <circle key={x} cx={x} cy={260 + (i % 2) * 120} r={420} fill="url(#tn-fire)" opacity={(1 - die) * (0.75 + 0.2 * Math.sin(f / 3 + i))} style={screen} />
@@ -258,7 +258,7 @@ export const FxOverlay: React.FC<{ fx?: ToonFx; f: number; total: number }> = ({
     const bx = f < total * 0.5 ? 300 : 800;
     return (
       <g>
-        <rect width={W} height={H} fill="#0a1434" opacity={0.3} />
+        <rect width={W} height={H} fill="#0a1434" opacity={0.42} />
         {fl > 0 ? (
           <g>
             <rect width={W} height={H} fill="#dfe8ff" opacity={0.6 * fl} />

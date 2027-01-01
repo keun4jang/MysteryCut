@@ -10,5 +10,5 @@ const composition = await selectComposition({ serveUrl, id: "MysteryReel", input
 const frameRange = process.env.FROM ? ([Math.round(Number(process.env.FROM) * 30), Math.round(Number(process.env.TO) * 30)] as [number, number]) : undefined;
 const t = Date.now();
 let last = 0;
-await renderMedia({ composition, serveUrl, codec: "h264", inputProps, frameRange, outputLocation: out, concurrency: 2, onProgress: ({ progress }) => { if (progress - last > 0.1) { last = progress; console.log(`${Math.round(progress * 100)}% ${Math.round((Date.now() - t) / 1000)}s`); } } });
+await renderMedia({ composition, serveUrl, codec: "h264", crf: 24, x264Preset: "veryfast", jpegQuality: 80, inputProps, frameRange, outputLocation: out, concurrency: 2, onProgress: ({ progress }) => { if (progress - last > 0.1) { last = progress; console.log(`${Math.round(progress * 100)}% ${Math.round((Date.now() - t) / 1000)}s`); } } });
 console.log("OK", Math.round((Date.now() - t) / 1000), "s");
