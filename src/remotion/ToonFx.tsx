@@ -16,14 +16,14 @@ const HAIR = ["#3a2a22", "#5a3c26", "#2a2428", "#8a6a44", "#b9b4ac"];
 type View = "back" | "front" | "side";
 
 /** 배경 사람 한 명(간단한 그림). 발밑이 원점, 키 약 470 */
-const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: boolean; seated?: boolean; sad?: boolean; fog: string; ft: number }> = ({ k, view, act, f, old, seated, sad, fog, ft }) => {
+const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: boolean; army?: boolean; seated?: boolean; sad?: boolean; fog: string; ft: number }> = ({ k, view, act, f, old, army, seated, sad, fog, ft }) => {
   const r = (n: number) => rnd(k, n);
   const cloth = mix((old ? CLOTH_OLD : CLOTH_NEW)[Math.floor(r(1) * 7)], fog, ft);
   const skin = mix(SKIN[Math.floor(r(2) * 4)], fog, ft);
   const hair = mix(HAIR[Math.floor(r(3) * 5)], fog, ft);
-  const hat = act === "march" ? 3 : old ? (r(4) < 0.34 ? 1 : r(4) < 0.58 ? 2 : 0) : r(4) < 0.12 ? 1 : 0;
-  const woman = act !== "march" && r(5) > 0.62;
-  const uniform = act === "march" ? mix("#5d6b3f", fog, ft) : cloth;
+  const hat = act === "march" || army ? 3 : old ? (r(4) < 0.34 ? 1 : r(4) < 0.58 ? 2 : 0) : r(4) < 0.12 ? 1 : 0;
+  const woman = act !== "march" && !army && r(5) > 0.62;
+  const uniform = act === "march" || army ? mix("#5d6b3f", fog, ft) : cloth;
   const ph = f / (act === "panic" ? 2.2 : 4) + k * (act === "march" ? 0 : 1.7);
   const run = act === "panic";
   const walk = run || act === "march";
@@ -56,7 +56,7 @@ const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: b
         {woman && !seated ? <path d="M-50,-20 L-84,120 Q0,140 84,120 L50,-20 Z" fill={uniform} {...ln(7)} /> : null}
         <path d="M-58,14 L-64,-118 Q-60,-156 -22,-158 H22 Q60,-156 64,-118 L58,14 Q0,28 -58,14 Z" fill={uniform} {...ln(7)} />
         <path d="M14,-156 H22 Q60,-156 64,-118 L58,14 L26,20 Z" fill="#000" opacity={0.16} />
-        {view !== "back" && old && !woman ? <path d="M-16,-157 L2,-100 L20,-157 Z" fill={mix("#efe8d6", fog, ft)} /> : null}
+        {view !== "back" && old && !woman && !army ? <path d="M-16,-157 L2,-100 L20,-157 Z" fill={mix("#efe8d6", fog, ft)} /> : null}
         {seated ? (
           <g>
             <path d="M-54,-120 L-76,-52 L-50,6 M54,-120 L76,-52 L50,6" fill="none" {...ln(38)} />
@@ -100,7 +100,7 @@ const Extra: React.FC<{ k: number; view: View; act: ToonCrowd; f: number; old: b
  * audience = 등을 보이고 앞을 보는 청중, onlookers = 이쪽을 보는 구경꾼, panic = 달아남, cheer = 환호, march = 행진
  * keep: 주인공 자리(가로 세계 좌표). 그 둘레는 비워 둔다.
  */
-export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { old: boolean; indoor: boolean; seated: boolean; sad?: boolean; keep?: number; z0?: number; z1?: number }): SetItem[] => {
+export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { old: boolean; army?: boolean; indoor: boolean; seated: boolean; sad?: boolean; keep?: number; z0?: number; z1?: number }): SetItem[] => {
   const out: SetItem[] = [];
   const z0 = o.z0 ?? 0.55;
   const z1 = o.z1 ?? 2.6;
@@ -132,7 +132,7 @@ export const crowdItems = (mode: ToonCrowd, f: number, cam: Cam, L: Light, o: { 
         el: (
           <At key={`cr${row}-${c}`} wx={wx} z={z} cam={cam}>
             <g transform={`scale(${dir * (0.93 + rnd(k, 25) * 0.14)},${0.93 + rnd(k, 25) * 0.14})`}>
-              <Extra k={k} view={view} act={mode} f={f} old={o.old} seated={o.seated && mode === "audience"} sad={o.sad} fog={L.fog} ft={ft} />
+              <Extra k={k} view={view} act={mode} f={f} old={o.old} army={o.army} seated={o.seated && mode === "audience"} sad={o.sad} fog={L.fog} ft={ft} />
             </g>
           </At>
         ),

@@ -309,6 +309,10 @@ export function guardByText(s: Guarded, text: string, all: string): void {
       if (a.pose === "speech") a.pose = "talk";
     }
   }
+  // 수용소 그림(철조망·감시탑)은 갇힌 이야기에만. 군대 이야기면 전장으로(카드뉴스 시험: 미군 의무병이 수용소에 서 있었음)
+  if (s.place === "camp-night" && !/수용소|포로|갇|감금|감옥|수감|탈출/.test(all)) s.place = /전쟁|전투|전장|병사|의무병|입대|참전/.test(all) ? "battlefield" : "plaza-night";
+  // 약가방 앞에서는 망치질이 아니라 몸을 숙여 돌보는 동작
+  if (s.props.some((p) => p.kind === "medkit" || p.kind === "stretcher")) for (const a of s.actors) if (a.pose === "work") a.pose = "crouch";
   if (s.crowd === "march" && !/군|병사|부대|전쟁|전투|행진|진격|특공|침공|점령/.test(text)) s.crowd = "onlookers";
   if (/폭탄|폭발|폭약|희생|사망|숨지|숨졌|죽|납치|체포|감금|처형|살해|실종|비극|위험|전쟁/.test(text)) for (const a of s.actors) if (a.face === "happy") a.face = "neutral";
 }

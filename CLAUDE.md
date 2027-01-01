@@ -27,6 +27,7 @@ PC·GitHub 저장소를 최신으로 맞추고(없으면 GitHub 에서 받아 �
 - 롱폼: `src/longform.ts` → `post-longform.yml` (수 = 단일 사건 심층, 토 = 테마 몰아보기)
 - 화면: `src/remotion/*` (롱폼 스타일 팩 `stylePacks.ts`), 배경 사진 `src/assistants/broll.ts`, 동물 그림 `src/assistants/animalArt.ts`
 - 움직이는 만화 쇼츠(1/1 사장님 결정: 모든 쇼츠를 만화로, 설계 실패한 날만 사진): `src/assistants/toon.ts`(Gemini 가 문장마다 장면 설계) → `src/lib/toonSpec.ts`(고를 수 있는 목록) → `src/remotion/Toon.tsx`(코드로 그림, 그림 AI 안 씀). 큰 장소는 `ToonHall.tsx`(실내)·`ToonCity.tsx`(광장·하늘·공항·국경), 군중·폭발·비는 `ToonFx.tsx`, 컷 크기·카메라 규칙은 `toonSpec.ts` 의 `directShots`. 한 컷 시험 `npx tsx scripts/toonLab.mts`. 미리보기 `npx tsx scripts/toonPreview.mts <폴더>`. 사진으로 돌리려면 환경변수 `TOON=0`. 만화 편은 렌더가 길다(약 15~25분).
+- 유튜브 카드뉴스(1/1, 게시물용 1080×1080 그림, 게시는 안 함): `scripts/cardNews.mts <실행 로그나 project.json> <저장 폴더>` → 글 `src/assistants/cardNews.ts`, 그림 `src/remotion/CardNews.tsx`. 저장 폴더의 `cards.json` 을 고치고 다시 실행하면 그리기만 한다.
 - 안전 게이트 회귀 검사: `npx tsx scripts/testSafetyGates.mts` (네트워크 불필요)
 - 주간 리포트: `ypp-report.yml`(수익창출 조건 — 결과가 `data/reports/ypp-latest.md` 로 저장됨), `stats-report.yml`(조회·구조 점검)
 

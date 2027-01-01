@@ -1947,6 +1947,7 @@ const ToonShotView: React.FC<{ spec: ToonSpec; f: number; frames: number }> = ({
     items.push(
       ...crowdItems(spec.crowd, f, cam, L, {
         old: !!spec.old,
+        army: spec.place === "battlefield",
         indoor,
         seated: indoor,
         sad: !!main && (main.face === "sad" || main.pose === "mourn"),
