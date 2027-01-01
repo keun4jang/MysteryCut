@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
 import { verifyFacts, type FactItem } from "../lib/factcheck.js";
-import { numbersInText } from "../lib/visual/gates.js";
+import { numbersInText, dropKnownCenturies } from "../lib/visual/gates.js";
 import { findSensitiveTerms } from "../lib/safeText.js";
 
 /**
@@ -43,7 +43,7 @@ export function cardIssues(c: CardCopy, script: string): string[] {
   for (const o of [c.vote.option1, c.vote.option2]) if (o.length > 15) out.push(`선택지 '${o}' 가 김(12자 이내)`);
   const all = [c.cover.line1, c.cover.line2, ...c.cards, c.vote.question, c.vote.option1, c.vote.option2, c.post];
   const known = new Set(numbersInText(script).map(String));
-  for (const n of numbersInText(all.join("\n"))) if (!known.has(String(n))) out.push(`대본에 없는 숫자 ${n}`);
+  for (const n of numbersInText(dropKnownCenturies(all.join("\n"), script))) if (!known.has(String(n))) out.push(`대본에 없는 숫자 ${n}`);
   // 1/2 엔테베 편: 대본에 '인질 3명이 목숨을 잃었죠'가 있는데 카드는 '전원 안전하게 구조'만 남김
   if (/목숨을 잃|숨졌|숨진|사망|희생/.test(script) && /(전원|모두|다 같이|한 명도)[^.]{0,14}(구조|구출|구했|살|무사|안전)/.test(bare(all.join("\n")))) out.push("숨진 사람이 있는데 '전원/모두 구조'라고 씀 — 숨진 사람도 함께 쓰거나 '전원·모두'를 빼라");
   if (/정체|비밀|진실/.test(c.cover.line1 + c.cover.line2)) out.push("표지가 본문에 답이 없는 '정체·비밀·진실'을 내걺 — 실제로 벌어진 일로");

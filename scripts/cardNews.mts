@@ -25,6 +25,7 @@ function readScript(file: string): { title: string; badge: string; lines: string
     const j = JSON.parse(raw);
     return { title: j.idea.title, badge: j.idea.thumbBadge ?? "실화 기록", lines: j.script.segments.map((s: { text: string }) => s.text) };
   }
+  if (!raw.includes("검토용 원고")) throw new Error("로그에 완성 대본이 없음(쇼츠가 만들어지지 않은 실행)");
   const part = raw.slice(raw.lastIndexOf("검토용 원고"));
   return {
     title: part.match(/제목: (.+)/)![1].trim(),

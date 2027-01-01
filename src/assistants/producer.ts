@@ -4,7 +4,7 @@ import { generateStructured } from "../lib/llm.js";
 import { findSensitiveTerms, softenText } from "../lib/safeText.js";
 import { isSameCase } from "./history.js";
 import { sourcesPromptBlock, discoverCandidateTitles, type SourceDoc } from "../lib/sources.js";
-import { numbersInText, numberInSource, monthInSource } from "../lib/visual/gates.js";
+import { numbersInText, numberInSource, monthInSource, dropKnownCenturies } from "../lib/visual/gates.js";
 import { isWarmAngle, WARM_COPY_GUARDS } from "../lib/variety.js";
 import {
   StoryIdeaSchema,
@@ -542,7 +542,7 @@ function copiedWarmExamples(plan: ReelPlan): string[] {
 function unsourcedHeadlineNumbers(plan: ReelPlan, sourceText: string): number[] {
   const i = plan.idea;
   return numbersInText(
-    [i.title, i.thumbTitle, i.hook].filter(Boolean).join("\n").replace(/(\d{1,2})월/g, (m, n) => (monthInSource(Number(n), sourceText) ? "" : m)),
+    dropKnownCenturies([i.title, i.thumbTitle, i.hook].filter(Boolean).join("\n"), sourceText).replace(/(\d{1,2})월/g, (m, n) => (monthInSource(Number(n), sourceText) ? "" : m)),
   ).filter(
     (n) => !numberInSource(n, sourceText),
   );

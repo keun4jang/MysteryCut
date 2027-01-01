@@ -2,7 +2,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { generateStructured } from "../lib/llm.js";
 import { findSensitiveTerms, softenText } from "../lib/safeText.js";
-import { numbersInText, numberInSource } from "../lib/visual/gates.js";
+import { numbersInText, numberInSource, dropKnownCenturies } from "../lib/visual/gates.js";
 import { THUMB_LINE_MAX, THUMB_LINE_MIN, THUMB_TOTAL_MAX, THUMB_TOTAL_MIN } from "../lib/text.js";
 import { normalizeVisuals } from "../lib/visual/normalize.js";
 import { sourcesPromptBlock, type SourceDoc } from "../lib/sources.js";
@@ -565,7 +565,7 @@ export function thumbTitleIssues(thumbTitle: string, sourceText?: string): strin
     issues.push("숫자도 모순·부정 표현도 없다(둘 중 하나는 반드시 필요하다)");
   }
   if (sourceText !== undefined) {
-    const unsourced = numbersInText(thumbTitle).filter((n) => !numberInSource(n, sourceText));
+    const unsourced = numbersInText(dropKnownCenturies(thumbTitle, sourceText)).filter((n) => !numberInSource(n, sourceText));
     if (unsourced.length) {
       issues.push(
         `숫자 ${unsourced.join(", ")}이(가) 원문에 없다(원문에 그 숫자로 있는 것만 쓰고, 없으면 숫자 대신 모순·부정·사물로 써라)`,

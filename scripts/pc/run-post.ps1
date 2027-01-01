@@ -110,24 +110,24 @@ try {
 
   $extra = @()
   if ($DryRun) { $extra += '--no-publish' }
+  # 업로드를 시작하기 전에 멈췄으면 이유와 상관없이 다른 사건으로 다시(12/8 사실 검증 탈락, 1/2 시험 '3회 재생성' 탈락 때 그날 쇼츠가 빠짐).
+  # 로그에 업로드 시작 줄이 있으면 두 번 게시될 수 있어 절대 다시 돌리지 않는다.
   if ($Kind -eq 'reel') {
-    # 게시 전 단계(사건 선정·사실 검증)에서 멈춘 경우에만 다른 사건으로 한 번 더(12/8: 사실 검증 탈락으로 그날 쇼츠 없음).
-    # 업로드 뒤 실패는 다시 돌리면 두 번 게시될 수 있어 재시도하지 않는다.
-    for ($try = 1; $try -le 2; $try++) {
-      Say "npm run pipeline 시작 ($try 회차)"
-      $out = New-Object System.Collections.Generic.List[string]
-      cmd /c "npm run pipeline -- $($extra -join ' ') --seed= 2>&1" | ForEach-Object { $_; $out.Add([string]$_); Add-Content -Path $log -Value $_ -Encoding UTF8 }
-      $code = $LASTEXITCODE
-      if ($code -eq 0) { break }
-      $prePublish = ($out -join "`n") -match '파이프라인 실패: Error: (원고 사실 검증 실패|10회 시도|사건 선정 10회|원고가 실제로 다룬 사건)'
-      $nowK = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
-      if (-not $prePublish -or ($nowK.Hour * 60 + $nowK.Minute) -gt 22 * 60 -or $try -eq 2) { break }
-      Say '게시 전 단계에서 멈춤 - 다른 사건으로 다시 시도'
-    }
+    $npmCmd = "npm run pipeline -- $($extra -join ' ') --seed= 2>&1"; $uploadMark = '⑥ 인스타그램 업로드'; $maxTry = 3; $lastRetry = 22 * 60
+    if ($kst.DayOfWeek -eq 'Saturday') { $lastRetry = 20 * 60 + 20 }   # 토요일은 뒤에 롱폼이 기다린다
   } else {
-    Say "npm run longform 시작 (mode=$lfMode)"
-    cmd /c "npm run longform -- $($extra -join ' ') --seed= --mode=$lfMode --seed-video-id= 2>&1" | ForEach-Object { $_; Add-Content -Path $log -Value $_ -Encoding UTF8 }
+    $npmCmd = "npm run longform -- $($extra -join ' ') --seed= --mode=$lfMode --seed-video-id= 2>&1"; $uploadMark = '유튜브 업로드...'; $maxTry = 2; $lastRetry = 21 * 60 + 20
+  }
+  for ($try = 1; $try -le $maxTry; $try++) {
+    Say "$Kind 제작 시작 ($try 회차)"
+    $out = New-Object System.Collections.Generic.List[string]
+    cmd /c $npmCmd | ForEach-Object { $_; $out.Add([string]$_); Add-Content -Path $log -Value $_ -Encoding UTF8 }
     $code = $LASTEXITCODE
+    if ($code -eq 0) { break }
+    $uploadStarted = ($out -join "`n").Contains($uploadMark)
+    $nowK = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time')
+    if ($uploadStarted -or $try -eq $maxTry -or ($nowK.Hour * 60 + $nowK.Minute) -gt $lastRetry) { break }
+    Say '업로드 전에 멈춤 - 다른 사건으로 다시 시도'
   }
 
   if (-not $DryRun) {

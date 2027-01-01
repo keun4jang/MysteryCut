@@ -8,6 +8,7 @@
  * ③ 이력 병합(같은 날 쇼츠·롱폼 공존), 제목 검사, 챕터 타임스탬프, 설명란 해시태그 3개, 워크플로 동시성 그룹·크론
  * 실패가 하나라도 있으면 종료 코드 1.
  */
+import { dropKnownCenturies } from "../src/lib/visual/gates.js";
 import { fixAllSaved } from "../src/lib/safeText.js";
 import { cardIssues } from "../src/assistants/cardNews.js";
 import fs from "node:fs";
@@ -347,5 +348,6 @@ check("유사도 검사: 거의 같은 제목은 탈락", !checkTitle("1929년 �
   check("대본: 모두 살아 돌아온 이야기는 그대로 둔다", !fix("28명이 모두 살아 돌아왔어요.", "목숨을 잃은 사람은 없었어요.").n && !fix("인질은 전원 구조됐어요.", "인질범 7명이 숨졌어요.").n);
 }
 
+check("숫자: 원문에 1770년·18th 가 있으면 '18세기' 통과, 없으면 잡는다", dropKnownCenturies("18세기 기계", "built in 1770") === " 기계" && dropKnownCenturies("18세기", "18th century") === "" && dropKnownCenturies("17세기", "built in 1770") === "17세기");
 console.log(failed ? `\n❌ 실패 ${failed}건` : "\n✅ 전부 통과");
 process.exit(failed ? 1 : 0);

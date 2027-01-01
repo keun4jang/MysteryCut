@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { generateStructured } from "../lib/llm.js";
 import { findSensitiveTerms } from "../lib/safeText.js";
-import { numbersInText, numberInSource, monthInSource } from "../lib/visual/gates.js";
+import { numbersInText, numberInSource, monthInSource, dropKnownCenturies } from "../lib/visual/gates.js";
 import { findVote } from "../lib/vote.js";
 import { ReelScriptSchema, type ReelScript, type StoryIdea } from "../types.js";
 
@@ -112,7 +112,7 @@ export async function editStructure(idea: StoryIdea, script: ReelScript, sourceT
     const flagged = findSensitiveTerms(segs.flatMap((s) => [s.text, s.textEn]));
     if (flagged.length) issues.push(`쓰면 안 되는 표현: ${flagged.join(", ")}`);
     // 투표 번호(1번·2번)는 숫자 대조에서 뺀다
-    const nums = numbersInText(segs.map((s) => dropKnownMonths(s.text.replace(/[12]번 /g, ""), known)).join("\n")).filter((x) => !numberInSource(x, known));
+    const nums = numbersInText(segs.map((s) => dropKnownMonths(dropKnownCenturies(s.text.replace(/[12]번 /g, ""), known), known)).join("\n")).filter((x) => !numberInSource(x, known));
     if (nums.length) issues.push(`원문에 없는 숫자: ${nums.join(", ")}`);
     if (!issues.length) {
       script.segments = segs;

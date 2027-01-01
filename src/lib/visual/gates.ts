@@ -229,6 +229,18 @@ export function monthInSource(value: number, sourceText: string): boolean {
   const m = EN_MONTHS[value - 1];
   return !!m && new RegExp(`\\b${m[0].toUpperCase()}${m.slice(1)}\\b`).test(sourceText);
 }
+/**
+ * 'N세기' 는 원문에 그 세기의 연도나 '18th' 가 있으면 있는 숫자로 본다 — 숫자 검사 전에 지운다
+ * (1/2 시험: 1770년 체스 기계 대본의 '18세기'를 3번 연속 탈락시켜 그날 쇼츠가 통째로 실패).
+ */
+export function dropKnownCenturies(text: string, sourceText: string): string {
+  const years = [...normalizeNumbers(sourceText).matchAll(/(?<!\d)(\d{3,4})(?!\d)/g)].map((m) => Number(m[1]));
+  return text.replace(/(\d{1,2})\s*세기/g, (m, n) => {
+    const c = Number(n);
+    const known = new RegExp(`\\b${c}(?:st|nd|rd|th)\\b`).test(sourceText) || years.some((y) => Math.ceil(y / 100) === c);
+    return known ? "" : m;
+  });
+}
 export function numberInSource(value: number, sourceText: string): boolean {
   const t = normalizeNumbers(sourceText);
   if (numberInQuote(value, undefined, t)) return true;
