@@ -5233,6 +5233,28 @@
       "sourceUrl": "https://ko.wikipedia.org/wiki/%EC%97%94%ED%85%8C%EB%B2%A0_%EC%9E%91%EC%A0%84",
       "visual": "photo",
       "captionTest": "noEn"
+    },
+    {
+      "caseKey": "lady-be-good-1943",
+      "title": "바다로 향하던 폭격기가 사막에서 발견된 이유",
+      "premise": "1943년 첫 전투 비행 후 실종된 미 공군 폭격기와 승무원들의 기이한 흔적을 추적합니다.",
+      "at": "2027-01-02",
+      "hashtags": [
+        "미스터리",
+        "실화",
+        "역사",
+        "제2차세계대전",
+        "사건기록",
+        "역사속미스터리",
+        "생존실화",
+        "미국사"
+      ],
+      "angle": "'풀리지 않은 물건·기록'",
+      "format": "short",
+      "videoId": "qXeVXLj9zHk",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Lady_Be_Good_(aircraft)",
+      "visual": "toon",
+      "captionTest": "control"
     }
   ]
 }
